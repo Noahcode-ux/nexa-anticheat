@@ -1,0 +1,162 @@
+[CENTER][SIZE=7][B][COLOR=#9B2DFF]NexaAC[/COLOR][/B][/SIZE]
+[SIZE=4][B]Advanced Spigot/Paper AntiCheat for Minecraft 1.21.x[/B][/SIZE]
+[COLOR=#888888]Movement, combat, packet, xray, freecam, staff review, freeze, webhook, and REST API tooling in one plugin.[/COLOR][/CENTER]
+
+[HR][/HR]
+
+[SIZE=5][B]Short Description[/B][/SIZE]
+NexaAC is a custom Paper/Spigot anti-cheat built for modern 1.21.x servers. It tracks movement, combat, rotations, packet timing, inventory state, ore mining evidence, and suspicious interactions, then routes serious detections into a staff review flow instead of blindly banning every edge case.
+
+[SIZE=5][B]Main Features[/B][/SIZE]
+[LIST]
+[*][B]Movement checks:[/B] Fly vertical, speed, NoFall, scaffold, phase, and velocity/anti-knockback checks.
+[*][B]Combat checks:[/B] KillAura reach, multi-target, AimBot rotation analysis, AutoClicker, TriggerBot honeypots, FastUse, ESP/wall tracking, and velocity handling.
+[*][B]Packet checks:[/B] Timer and BadPackets checks for suspicious packet timing, malformed rotations/positions, inventory movement, and impossible states.
+[*][B]Anti-Xray evidence:[/B] Tracks session mining behavior, natural blocks mined, valuable ores, hidden ores, deep hidden ores, and straight-tunnel patterns.
+[*][B]Anti-Freecam interactions:[/B] Detects repeated block or entity interactions through solid walls or beyond believable reach.
+[*][B]Staff review system:[/B] When suspicious VL reaches configured thresholds, staff can approve or punish using chat commands.
+[*][B]Claim system:[/B] Staff can claim a review so only that staff member resolves it.
+[*][B]Freeze system:[/B] Freeze players, lock their screen with an inventory GUI, allow freeze chat, and auto-punish logout evasion behavior.
+[*][B]Admin tools:[/B] Admin GUI, vanish/admin mode, CPS monitor, aim visualizer, inventory spy, ping check, xray report, freecam report, fake entity test, ghost block scan, alt scan, trap box, and history review.
+[*][B]Discord webhook support:[/B] Sends configured webhook alerts for ban, unban, and review-evasion events.
+[*][B]REST API:[/B] Built-in API for an external panel or Discord bot to query stats, players, player details, history, and perform moderation actions with an API key.
+[*][B]ProtocolLib support:[/B] Soft-depends on ProtocolLib. Some packet/honeypot behavior can use ProtocolLib when available.
+[*][B]Obfuscated release support:[/B] ProGuard-ready build profile included for production jars.
+[/LIST]
+
+[SIZE=5][B]Checks Included[/B][/SIZE]
+[LIST]
+[*]Fly Vertical
+[*]Speed Horizontal
+[*]NoFall Ground Spoof
+[*]Scaffold
+[*]Phase / Wall movement
+[*]Velocity / Anti-Knockback
+[*]KillAura Reach
+[*]KillAura MultiTarget
+[*]AimBot GCD / snap rotation
+[*]AutoClicker CPS and consistency
+[*]TriggerBot Honeypot
+[*]FastUse
+[*]ESP / wall tracking
+[*]Timer
+[*]BadPackets
+[*]AntiSpam
+[*]AntiXray mining evidence
+[*]AntiFreecam interaction evidence
+[/LIST]
+
+[SIZE=5][B]Admin Review Flow[/B][/SIZE]
+NexaAC is designed to reduce false punishments on real servers. When staff are online, serious violations enter an [B]Admin Review[/B] state. Staff can:
+[LIST]
+[*][B]/nac approve <player>[/B] - clear the review and violations.
+[*][B]/nac punish <player>[/B] - punish the suspect.
+[*][B]/nac claim <player>[/B] - claim a pending review and stop the auto-ban timer.
+[*][B]/nac done <player> <approve/ban>[/B] - resolve a claimed review.
+[/LIST]
+If a suspect disconnects during a pending review, the plugin treats it as review evasion and logs/punishes according to the plugin flow.
+
+[SIZE=5][B]Discord and Bot Integration[/B][/SIZE]
+[LIST]
+[*][B]Discord webhook:[/B] Set [CODE]discord.webhook-url[/CODE] in [CODE]config.yml[/CODE] to receive embed alerts.
+[*][B]External bot support:[/B] NexaAC includes a REST API that a separate Discord bot or web panel can call.
+[*][B]Important:[/B] This plugin does not claim to include a standalone Discord bot jar. It provides webhook alerts and API endpoints for your own bot/panel integration.
+[/LIST]
+
+[SIZE=5][B]REST API Endpoints[/B][/SIZE]
+The API is controlled by [CODE]api.enabled[/CODE], [CODE]api.port[/CODE], and [CODE]api.key[/CODE]. GET endpoints accept [CODE]Authorization: Bearer <key>[/CODE] or [CODE]?key=<key>[/CODE]. POST endpoints use JSON bodies with [CODE]key[/CODE].
+
+[LIST]
+[*][CODE]GET /api/stats[/CODE]
+[*][CODE]GET /api/players[/CODE]
+[*][CODE]GET /api/player?player=<name>[/CODE]
+[*][CODE]GET /api/history?player=<name>[/CODE]
+[*][CODE]POST /api/freeze[/CODE]
+[*][CODE]POST /api/approve[/CODE]
+[*][CODE]POST /api/kick[/CODE]
+[*][CODE]POST /api/ban[/CODE]
+[*][CODE]POST /api/clear[/CODE]
+[*][CODE]POST /api/unban[/CODE]
+[*][CODE]POST /api/command[/CODE]
+[/LIST]
+
+[SIZE=5][B]Commands[/B][/SIZE]
+[CODE]/nac gui[/CODE] - Open the admin control panel
+[CODE]/nac admin[/CODE] - Toggle stealth admin mode
+[CODE]/nac freeze <player>[/CODE] - Freeze a player
+[CODE]/nac unfreeze <player>[/CODE] - Release a frozen player
+[CODE]/nac frozen[/CODE] - List frozen players
+[CODE]/nac frzchat <player> <message>[/CODE] - Talk to a frozen player
+[CODE]/nac vl <player>[/CODE] - View violations
+[CODE]/nac clear <player> [check][/CODE] - Clear violations
+[CODE]/nac approve <player>[/CODE] - Approve review
+[CODE]/nac punish <player>[/CODE] - Punish review
+[CODE]/nac pending[/CODE] - View pending reviews
+[CODE]/nac claim <player>[/CODE] - Claim a review
+[CODE]/nac done <player> <approve/ban>[/CODE] - Resolve a claimed review
+[CODE]/nac xray <player>[/CODE] - Show anti-xray mining evidence
+[CODE]/nac freecam <player>[/CODE] - Show anti-freecam interaction evidence
+[CODE]/nac cps <player>[/CODE] - Live CPS monitor
+[CODE]/nac aim <player>[/CODE] - Aim visualizer
+[CODE]/nac inv <player>[/CODE] - Inventory spy
+[CODE]/nac ping <player>[/CODE] - Ping check
+[CODE]/nac history <player>[/CODE] - History/VL summary
+[CODE]/nac fakeentity <player>[/CODE] - Spawn a fake invisible test entity
+[CODE]/nac ghost <player>[/CODE] - Ghost block/scaffold scan
+[CODE]/nac alts <player>[/CODE] - Same-IP alt scan
+[CODE]/nac trap <player>[/CODE] - Toggle trap box
+[CODE]/nac testtrigger <player>[/CODE] - Manually deploy triggerbot honeypots
+[CODE]/nac checks[/CODE] - List/toggle checks
+[CODE]/nac reload[/CODE] - Reload config
+[CODE]/nac info[/CODE] - Plugin info
+[CODE]/nac sc <message|toggle>[/CODE] - Staff chat
+[CODE]/nac vpn <on/off/whitelist>[/CODE] - VPN blocker controls
+[CODE]/nac api generate[/CODE] - Generate API key, owner permission required
+
+[SIZE=5][B]Permissions[/B][/SIZE]
+[LIST]
+[*][CODE]nexaac.admin[/CODE] - Full admin command access
+[*][CODE]nexaac.alerts[/CODE] - Receive staff alerts
+[*][CODE]nexaac.bypass[/CODE] - Bypass checks
+[*][CODE]nexaac.owner[/CODE] - Used by owner-only API key and owner panel commands in the command code
+[/LIST]
+
+[SIZE=5][B]Requirements[/B][/SIZE]
+[LIST]
+[*]Minecraft server: Paper/Spigot 1.21.x target
+[*]Java: 17 or newer recommended for 1.21.x servers
+[*]ProtocolLib: optional soft dependency, recommended for packet/honeypot-related features
+[/LIST]
+
+[SIZE=5][B]Installation[/B][/SIZE]
+[LIST=1]
+[*]Stop your Minecraft server.
+[*]Place [CODE]NexaAC-1.0.0.jar[/CODE] in the [CODE]/plugins[/CODE] folder.
+[*]Install ProtocolLib if you want the ProtocolLib-powered behavior.
+[*]Start the server once to generate configuration files.
+[*]Edit [CODE]plugins/NexaAC/config.yml[/CODE].
+[*]Set your Discord webhook URL and API key if you use those integrations.
+[*]Restart or run [CODE]/nac reload[/CODE].
+[/LIST]
+
+[SIZE=5][B]Configuration Highlights[/B][/SIZE]
+[LIST]
+[*]Punishment thresholds: warning, kick, admin review, ban.
+[*]Admin review timing, reminder messages, reminder sounds, and auto-ban duration.
+[*]Broadcast messages, titles, kick/ban sounds, and title timings.
+[*]Individual checks and sensitivity values.
+[*]Anti-Xray session thresholds.
+[*]Freeze messages and screen-share guidance.
+[*]Discord webhook URL.
+[*]REST API enable/port/key.
+[/LIST]
+
+[SIZE=5][B]Support Notes[/B][/SIZE]
+This is an anti-cheat plugin, not a magic replacement for staff. Movement, latency, plugins, custom knockback, and server TPS can affect any anti-cheat. NexaAC includes review workflows and lag-aware checks to help reduce false punishments, but server owners should still test thresholds with their own playerbase before using aggressive punishments.
+
+[SIZE=5][B]Recommended Build Files[/B][/SIZE]
+[LIST]
+[*]Normal jar: [CODE]target/NexaAC-1.0.0.jar[/CODE]
+[*]Obfuscated jar: [CODE]target/NexaAC-1.0.0-obf.jar[/CODE]
+[*]ProGuard mapping: [CODE]target/proguard-mapping.txt[/CODE] - keep private for debugging stack traces.
+[/LIST]

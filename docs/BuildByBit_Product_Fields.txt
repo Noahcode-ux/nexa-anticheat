@@ -1,0 +1,46 @@
+BuildByBit Product Fields for NexaAC
+
+Resource title:
+NexaAC - Advanced Minecraft AntiCheat for Paper/Spigot 1.21.x
+
+Tagline / subtitle:
+Movement, Combat, Packet, XRay, Freecam, Staff Review, Freeze, Webhook and REST API AntiCheat
+
+Category suggestion:
+Minecraft Plugins / Server Administration / AntiCheat
+
+Supported server software:
+Paper/Spigot 1.21.x target
+
+Java requirement:
+Java 17 or newer recommended for Minecraft 1.21.x servers
+
+Dependency field:
+ProtocolLib optional / softdepend. Recommended for ProtocolLib-powered packet and honeypot behavior.
+
+Main command:
+/nac and /nexaac
+
+Main permissions:
+nexaac.admin - Full admin command access
+nexaac.alerts - Receive staff alerts
+nexaac.bypass - Bypass checks unless listed as a test account
+nexaac.owner - Owner-only API key/owner panel command access in code
+
+Suggested tags:
+anticheat, anti cheat, paper, spigot, minecraft 1.21, killaura, autoclicker, triggerbot, xray, freecam, staff review, discord webhook, rest api, admin tools, freeze
+
+Short description:
+NexaAC is a modern Paper/Spigot 1.21.x anti-cheat with movement, combat, packet, xray and freecam checks, staff review workflows, freeze tools, Discord webhooks and REST API integration for external bots or panels.
+
+What to upload:
+Use target/NexaAC-1.0.0-obf.jar for the obfuscated production jar, or target/NexaAC-1.0.0.jar for the normal jar. Keep target/proguard-mapping.txt private.
+
+Resource description:
+Paste the contents of docs/BuildByBit_Listing_BBCode.txt into the BuildByBit resource description editor.
+
+Included documentation for buyers:
+Upload or include docs/NexaAC_Server_Owner_Config_Guide.docx as the server-owner setup/configuration guide.
+
+Important wording note:
+Do not advertise a bundled standalone Discord bot unless you add one later. The current plugin has Discord webhooks and a REST API that an external bot or panel can use.

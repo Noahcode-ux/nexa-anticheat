@@ -1,0 +1,217 @@
+# NexaAC Configuration
+version: 1.0
+
+# General settings
+prefix: "&8[&d&lNexaAC&8]&r"
+debug: false
+
+# Test accounts — these players will be checked and can be banned
+# even if they have OP or nexaac.bypass permission.
+# Useful for testing without an alt account.
+test-accounts:
+  - "cart_hunter"
+
+# ============================================
+# PUNISHMENT SETTINGS
+# ============================================
+punishments:
+  warn:
+    enabled: true
+    threshold: 15
+    message: "&8[&d&lNexaAC&8] &e&lWARNING &8» &fSuspicious actions flagged. Play fair!"
+  kick:
+    enabled: true
+    threshold: 50
+    message: "&d&lNexaAC &8» &c&lCONNECTION TERMINATED\n\n&7Reason: &fSuspicious movement/packets detected.\n&7If this was a mistake, please reconnect."
+  # Admin review — alerts admins, auto-bans if no response
+  admin-review:
+    enabled: true
+    threshold: 35
+    review-time: 60       # seconds admins have to respond
+    auto-ban-duration: "7d"
+    # Sound played when admin gets review alert
+    alert-sound: "BLOCK_NOTE_BLOCK_PLING"
+    alert-volume: 1.0
+    alert-pitch: 2.0
+    # Reminder sounds at countdown intervals
+    reminder-seconds: [30, 10, 5]
+    reminder-sound: "BLOCK_NOTE_BLOCK_PLING"
+    reminder-volume: 1.0
+    reminder-pitch: 1.5
+    # Review alert messages (supports {player}, {check}, {vl}, {time})
+    alert-header: "&8&m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    alert-title: "  &4&l⚠ NEXAAC REVIEW REQUIRED"
+    alert-player: "  &7Player: &f&l{player}"
+    alert-check: "  &7Check: &c{check} &8[VL:{vl}]"
+    alert-timer: "  &7Auto-ban in: &e{time}s &7if no action taken"
+    alert-approve: "  &aUse: &f/nac approve {player} &7to dismiss"
+    alert-punish: "  &cUse: &f/nac punish {player} &7to ban now"
+    alert-footer: "&8&m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    # Countdown reminder message
+    reminder-message: "&c⏰ &f{player} &7auto-ban in &e{time}s &7| &f/nac approve {player}"
+  ban:
+    enabled: true
+    threshold: 80
+    duration: "30d"
+    # Ban screen shown to the player being banned
+    ban-screen: "&d&lNexaAC &8» &4&lRESTRICTED\n\n&cYour connection has been terminated by the anti-cheat.\n\n&7Suspect: &f{player}\n&7Detection: &c{check}\n&7Duration: &f{duration}\n&7Ticket ID: &d#NEXA-{by}\n\n&8Appeal at: discord.gg/yourserver"
+
+# ============================================
+# BROADCAST SETTINGS
+# ============================================
+broadcast:
+  enabled: true
+  # Public messages (supports {player}, {check})
+  ban-message: "&8[&dNexaAC&8] &f{player} &7has been banned for &c&l{check}"
+  kick-message: "&8[&dNexaAC&8] &f{player} &7was kicked for suspicious activity"
+  # Title shown to the banned player
+  ban-title: "&4&lRESTRICTED"
+  ban-subtitle: "&cDetected: &f{check}"
+  ban-title-fadein: 10
+  ban-title-stay: 70
+  ban-title-fadeout: 20
+  # Delay before kick after title (ticks, 20 = 1 second)
+  ban-kick-delay: 40
+  # Sound played on ban broadcast
+  ban-sound: "ENTITY_WITHER_DEATH"
+  ban-sound-volume: 0.5
+  ban-sound-pitch: 1.0
+  # Sound played on kick broadcast
+  kick-sound: "ENTITY_VILLAGER_NO"
+  kick-sound-volume: 0.7
+  kick-sound-pitch: 1.0
+
+# ============================================
+# ADMIN MODE SETTINGS
+# ============================================
+admin-mode:
+  # Whether to hide the admin from all players (vanish)
+  vanish: true
+  # Gamemode while in admin mode (CREATIVE lets you interact with blocks/elytra)
+  gamemode: "CREATIVE"
+  # Message when entering admin mode
+  enter-message: "&a&l✔ Admin Mode &8— &7You are now invisible. Fly around and investigate."
+  exit-message: "&c&l✘ Admin Mode &8— &7Returned to your previous position and inventory."
+  # Notify other admins
+  notify-enter: "&8[&c&lNexaAC&8] &f{admin} &7entered admin mode."
+  notify-exit: "&8[&c&lNexaAC&8] &f{admin} &7exited admin mode."
+  # Night vision in admin mode for better visibility
+  night-vision: true
+
+# ============================================
+# ALERT SETTINGS
+# ============================================
+alerts:
+  broadcast-threshold: 5
+  log-to-console: true
+  # Staff alert format (supports {player}, {check}, {vl}, {detail})
+  format: "&e{player} &7flagged &c{check} &8[&fVL:{vl}&8] &7{detail}"
+
+# ============================================
+# MESSAGES
+# ============================================
+messages:
+  no-permission: "&cYou don't have permission to use this command."
+  player-not-found: "&cPlayer not found or offline."
+  config-reloaded: "&aConfiguration reloaded successfully."
+  no-pending: "&a✔ No players are pending review."
+  approved: "&a✔ Approved &f{player}&a. Auto-ban cancelled."
+  no-review: "&7No pending review for that player."
+  banned: "&c✘ Banned &f{player}&c."
+  cleared: "&aCleared all violations for &f{player}"
+  cleared-check: "&aCleared &f{check} &aviolations for &f{player}"
+  teleported: "&dTeleported to &f{player}"
+
+# ============================================
+# CHECKS
+# ============================================
+checks:
+  killaura:
+    enabled: true
+    max-reach: 3.1
+    max-cps: 20
+    check-inventory: true
+    max-rotation-speed: 180.0
+    multi-target: true
+  aimbot:
+    enabled: true
+    snap-threshold: 90.0
+    gcd-check: true
+  autoclicker:
+    enabled: true
+    consistency-threshold: 0.92
+    max-cps: 24
+  velocity:
+    enabled: true
+    min-kb-percent: 50
+  fly:
+    enabled: true
+    max-vertical-gain: 0.45
+    max-air-ticks: 15
+  speed:
+    enabled: true
+    max-speed-multiplier: 1.28
+  nofall:
+    enabled: true
+    min-fall-damage-distance: 3.5
+  scaffold:
+    enabled: true
+    angle-check: true
+    max-blocks-per-second: 6
+  badpackets:
+    enabled: true
+  timer:
+    enabled: true
+    max-tps-ratio: 1.1
+  reach:
+    enabled: true
+    max-reach: 3.2
+  triggerbot:
+    enabled: true
+    # Number of invisible honeypot entities to spawn in a ring
+    honeypot-count: 5
+    # Radius of the ring around the suspect (blocks)
+    honeypot-radius: 1.8
+    # How long honeypots stay active (seconds)
+    duration-seconds: 5
+    # How many honeypot hits = confirmed triggerbot
+    hit-threshold: 3
+    # Auto-deploy when combined autoclicker+aimbot VL exceeds this
+    auto-deploy-threshold: 15
+  esp:
+    enabled: true
+    # Max distance to check for wall-tracking (blocks)
+    max-check-distance: 30.0
+    # How many wall-tracking ticks before flagging
+    suspicion-threshold: 15
+  xray:
+    enabled: true
+    # Minimum natural blocks mined this session before ore ratios can flag.
+    min-natural-blocks: 120
+    # Minimum hidden valuable ores before X-Ray can alert.
+    min-hidden-ores: 5
+    # Suspicion buffer required before staff alerts/punishment flow.
+    flag-buffer: 18.0
+    # Hidden ores at/below this Y level count as deep hidden ores in reports.
+    deep-y-level: 20
+  freecam:
+    enabled: true
+
+# Player Investigation Freeze Settings
+freeze:
+  title: "&b&l❄ FROZEN ❄"
+  subtitle: "&cDo not log out! Check your chat."
+  message: "&d&lNexaAC &8» &e&lINVESTIGATION\n&c&l⚠ YOU ARE FROZEN BY AN ADMIN! ⚠\n&cDo NOT log out or close your game. Doing so will result in a permanent ban."
+  unfrozen-message: "&d&lNexaAC &8» &a&lRELEASED &7You have been unfrozen. Thank you for your cooperation!"
+  ban-duration: "30d"
+
+# Discord integration
+discord:
+  webhook-url: "https://discordapp.com/api/webhooks/1521509788842852522/6rWyHSneNk5fn3fh0ZnVLSee1mLjumGiR-U8SCkwK07OQlKIteQfwn5RovBk0c7utXsK"
+
+
+# API Configuration
+api:
+  enabled: true
+  port: 8080
+  key: 'NexaSecretApiKey2026!'

@@ -1,0 +1,31 @@
+name: NexaAC
+version: '${project.version}'
+main: dev.yourname.nexaac.NexaAC
+api-version: 1.21
+authors: [NexaDev]
+description: Nexa AntiCheat - Advanced cheat detection for Paper 1.21+
+softdepend: [ProtocolLib]
+
+commands:
+  nexaac:
+    description: NexaAC admin commands
+    usage: /nexaac <reload|alerts|violations|clear|setmode>
+    permission: nexaac.admin
+  nac:
+    description: NexaAC alias
+    usage: /nac <reload|alerts|violations|clear|setmode>
+    permission: nexaac.admin
+  verify:
+    description: Generate a verification code for Discord
+    usage: /verify
+
+permissions:
+  nexaac.admin:
+    description: Full NexaAC admin access
+    default: op
+  nexaac.alerts:
+    description: Receive cheat alert notifications
+    default: op
+  nexaac.bypass:
+    description: Bypass all NexaAC checks
+    default: false
