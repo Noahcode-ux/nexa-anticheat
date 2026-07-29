@@ -32,10 +32,11 @@ public class UpdateManager implements Listener {
     }
 
     public void checkForUpdates() {
-        String manifestUrlStr = plugin.getConfig().getString("updates.manifest-url", "");
-        if (manifestUrlStr.isEmpty() || manifestUrlStr.contains("YOUR_GIST_URL")) {
-            return;
+        String urlVal = plugin.getConfig().getString("updates.manifest-url", "");
+        if (urlVal.isEmpty() || urlVal.contains("YOUR_GIST_URL")) {
+            urlVal = "https://gist.githubusercontent.com/Noahcode-ux/13b0f26687a0d60a947b53d07036c9e6/raw/58767fda782d7b199a84d4fbb67f2357bf7fbcbd/nexaac-manifest.json";
         }
+        final String manifestUrlStr = urlVal;
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
