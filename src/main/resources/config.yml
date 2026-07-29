@@ -243,7 +243,7 @@ api:
   # Secret key for server-to-server dashboard communication
   dashboard-secret: "CHANGE_ME_SECURE_SECRET"
   # URL where the dashboard backend is running
-  dashboard-url: "http://localhost:3000"
+  dashboard-url: "https://nexa-dashboard.vercel.app"
 
 # Replay settings for ring buffer recording
 replays:
