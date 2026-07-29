@@ -35,6 +35,11 @@ public class ReplayManager {
     private final File indexFile;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
+    /**
+     * Initializes replay storage and starts periodic recording for eligible online players.
+     *
+     * @param plugin the plugin that provides configuration, player data, and task scheduling
+     */
     public ReplayManager(NexaAC plugin) {
         this.plugin = plugin;
         this.replaysFolder = new File(plugin.getDataFolder(), "replays");
@@ -119,10 +124,23 @@ public class ReplayManager {
         }
     }
 
+    /**
+     * Clears the recorded replay buffer for a player.
+     *
+     * @param uuid the UUID of the player whose buffer should be cleared
+     */
     public void clearBuffer(UUID uuid) {
         playerBuffers.remove(uuid);
     }
 
+    /**
+     * Saves the player's buffered replay frames and records metadata in the replay index.
+     *
+     * @param player the player whose replay buffer is saved
+     * @param check the check associated with the replay
+     * @param vl the violation level associated with the replay
+     * @return the generated replay identifier, or {@code null} if no frames are available or the replay cannot be written
+     */
     public synchronized String saveReplay(Player player, String check, int vl) {
         Queue<ReplayFrame> buffer = playerBuffers.get(player.getUniqueId());
         if (buffer == null || buffer.isEmpty()) return null;
@@ -186,6 +204,12 @@ public class ReplayManager {
         return flagId;
     }
 
+    /**
+     * Loads the recorded frames for a saved replay.
+     *
+     * @param flagId the identifier of the replay file
+     * @return the replay frames, or {@code null} if the file is missing or cannot be read
+     */
     public List<ReplayFrame> loadReplayFrames(String flagId) {
         File file = new File(replaysFolder, flagId + ".bin");
         if (!file.exists()) return null;
@@ -203,6 +227,11 @@ public class ReplayManager {
         return frames;
     }
 
+    /**
+     * Loads the metadata for saved replays.
+     *
+     * @return the saved replay metadata, or an empty array if the index file is unavailable or invalid
+     */
     public JsonArray getReplaysList() {
         if (!indexFile.exists()) return new JsonArray();
         try {
@@ -213,6 +242,11 @@ public class ReplayManager {
         }
     }
 
+    /**
+     * Generates an eight-character alphanumeric identifier.
+     *
+     * @return a randomly generated alphanumeric identifier
+     */
     private String generateSecureId() {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         SecureRandom rnd = new SecureRandom();
@@ -223,6 +257,13 @@ public class ReplayManager {
         return sb.toString();
     }
 
+    /**
+     * Starts replay playback for a staff player using a saved replay ID or an online player's recording buffer.
+     *
+     * @param staff    the player who will view the replay
+     * @param idOrName a saved replay ID or the name of an online player
+     * @return {@code true} if playback starts successfully, {@code false} if replay data is unavailable
+     */
     public boolean startPlayback(Player staff, String idOrName) {
         List<ReplayFrame> frames = null;
         String name = idOrName;
@@ -273,6 +314,11 @@ public class ReplayManager {
         return true;
     }
 
+    /**
+     * Stops the active replay playback for a staff player.
+     *
+     * @param staff the staff player whose playback should be stopped
+     */
     public void stopPlayback(Player staff) {
         PlaybackSession session = activePlaybacks.remove(staff.getUniqueId());
         if (session != null) {
@@ -280,6 +326,12 @@ public class ReplayManager {
         }
     }
 
+    /**
+     * Retrieves the active replay playback session for a staff player.
+     *
+     * @param staff the staff player whose playback session is requested
+     * @return the active playback session, or {@code null} if none exists
+     */
     public PlaybackSession getPlaybackSession(Player staff) {
         return activePlaybacks.get(staff.getUniqueId());
     }
@@ -294,6 +346,12 @@ public class ReplayManager {
         public byte eventMask; // bit 0: swing, bit 1: attack
         public List<EntitySnapshot> entities;
 
+        /**
+         * Writes this replay frame to a binary output stream.
+         *
+         * @param out the stream to receive the frame data
+         * @throws IOException if the frame cannot be written
+         */
         public void write(DataOutputStream out) throws IOException {
             out.writeLong(timestamp);
             out.writeDouble(x);
@@ -321,6 +379,13 @@ public class ReplayManager {
             }
         }
 
+        /**
+         * Reads a replay frame and its entity snapshots from a binary input stream.
+         *
+         * @param in the stream containing the serialized replay frame
+         * @return the reconstructed replay frame
+         * @throws IOException if the frame cannot be read
+         */
         public static ReplayFrame read(DataInputStream in) throws IOException {
             ReplayFrame f = new ReplayFrame();
             f.timestamp = in.readLong();
@@ -369,6 +434,13 @@ public class ReplayManager {
         private double speedMultiplier = 1.0;
         private BukkitRunnable runTask;
 
+        /**
+         * Creates a playback session for displaying recorded frames to a staff player.
+         *
+         * @param staff       the player who will view the playback
+         * @param frames      the recorded frames to play
+         * @param suspectName the name associated with the recorded player
+         */
         public PlaybackSession(Player staff, List<ReplayFrame> frames, String suspectName) {
             this.staff = staff;
             this.frames = frames;
@@ -377,6 +449,9 @@ public class ReplayManager {
             this.npcUuid = UUID.randomUUID();
         }
 
+        /**
+         * Starts playback by spawning the replay NPC and scheduling frame updates for the staff player.
+         */
         public void start() {
             // 1. Send Player Info Add packet
             sendPlayerInfo(com.comphenix.protocol.wrappers.EnumWrappers.PlayerInfoAction.ADD_PLAYER);
@@ -411,6 +486,11 @@ public class ReplayManager {
             runTask.runTaskTimer(plugin, 1L, 1L);
         }
 
+        /**
+         * Updates the replay NPC to match a recorded frame and displays any recorded main-hand swing.
+         *
+         * @param frame the recorded frame to display
+         */
         private void playFrame(ReplayFrame frame) {
             try {
                 // Rel move look / teleport packet
@@ -434,6 +514,9 @@ public class ReplayManager {
             } catch (Exception ignored) {}
         }
 
+        /**
+         * Spawns the replay NPC at the current frame's recorded position and orientation.
+         */
         private void spawnNPC() {
             try {
                 ReplayFrame first = frames.get(currentIndex);
@@ -450,6 +533,11 @@ public class ReplayManager {
             } catch (Exception ignored) {}
         }
 
+        /**
+         * Sends a player information packet for the replay NPC to the staff player.
+         *
+         * @param action the player information action to apply
+         */
         private void sendPlayerInfo(com.comphenix.protocol.wrappers.EnumWrappers.PlayerInfoAction action) {
             try {
                 PacketContainer info = new PacketContainer(PacketType.Play.Server.PLAYER_INFO);
@@ -477,6 +565,9 @@ public class ReplayManager {
             } catch (Exception ignored) {}
         }
 
+        /**
+         * Stops playback and removes the replay NPC from the staff player's client.
+         */
         public void stop() {
             if (runTask != null) runTask.cancel();
             
@@ -491,21 +582,37 @@ public class ReplayManager {
             sendPlayerInfo(com.comphenix.protocol.wrappers.EnumWrappers.PlayerInfoAction.REMOVE_PLAYER);
         }
 
+        /**
+         * Pauses replay playback and notifies the staff player.
+         */
         public void pause() {
             this.paused = true;
             staff.sendMessage(ChatColor.YELLOW + "Replay paused.");
         }
 
+        /**
+         * Resumes playback for the staff player.
+         */
         public void resume() {
             this.paused = false;
             staff.sendMessage(ChatColor.GREEN + "Replay resumed.");
         }
 
+        /**
+         * Sets the playback speed multiplier.
+         *
+         * @param multiplier the requested playback speed, clamped between 0.1x and 5.0x
+         */
         public void setSpeed(double multiplier) {
             this.speedMultiplier = Math.max(0.1, Math.min(5.0, multiplier));
             staff.sendMessage(ChatColor.GREEN + "Playback speed set to: " + speedMultiplier + "x");
         }
 
+        /**
+         * Moves playback to the specified elapsed time.
+         *
+         * @param seconds the target playback position in seconds
+         */
         public void seek(int seconds) {
             int frameIndex = (seconds * 20) / plugin.getConfig().getInt("replays.sample-rate", 1);
             this.currentIndex = Math.max(0, Math.min(frames.size() - 1, frameIndex));
@@ -513,6 +620,11 @@ public class ReplayManager {
         }
     }
 
+    /**
+     * Releases replay data and playback resources when a player leaves the server.
+     *
+     * @param event the player quit event
+     */
     @EventHandler
     public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();

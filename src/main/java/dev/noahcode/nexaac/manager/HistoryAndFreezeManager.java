@@ -370,6 +370,11 @@ public class HistoryAndFreezeManager implements Listener {
             );
         }
 
+        /**
+         * Opens a sign editor for the player at a position four blocks above them.
+         *
+         * @param player the player for whom to open the sign editor
+         */
         public static void openSignLock(NexaAC plugin, Player player) {
             try {
                 Location loc = player.getLocation().clone().add(0, 4, 0);
@@ -393,6 +398,13 @@ public class HistoryAndFreezeManager implements Listener {
         }
     }
 
+    /**
+     * Validates a verification code and optionally matches it to a player name.
+     *
+     * @param code       the verification code to validate
+     * @param targetName the expected player name, or an empty value to accept any matching player
+     * @return {@code true} if the code resolves to a player and matches the expected name when provided, {@code false} otherwise
+     */
     public boolean verifyCode(String code, String targetName) {
         String name = plugin.getPlayerByVerificationCode(code);
         if (name == null) return false;

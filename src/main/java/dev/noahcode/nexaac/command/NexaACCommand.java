@@ -27,6 +27,15 @@ public class NexaACCommand implements CommandExecutor, TabCompleter {
         this.plugin = plugin;
     }
 
+    /**
+     * Executes the NexaAC administrative command and dispatches its subcommands.
+     *
+     * @param sender the command sender
+     * @param command the command being executed
+     * @param label the command alias used
+     * @param args the command arguments
+     * @return true after processing the command
+     */
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         boolean isTest = sender instanceof Player && plugin.isTestAccount((Player) sender);

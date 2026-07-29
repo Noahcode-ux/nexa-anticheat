@@ -169,6 +169,14 @@ public class PunishmentManager implements Listener {
         return false;
     }
 
+    /**
+     * Starts an administrator review countdown for a suspected violation, notifying online administrators and applying the configured follow-up action when the countdown expires.
+     *
+     * @param suspect the player under review
+     * @param data the player's violation data
+     * @param check the check associated with the violation
+     * @param vl the violation level that triggered the review
+     */
     private void startAdminReview(Player suspect, PlayerData data, String check, int vl) {
         int reviewSeconds = plugin.getConfig().getInt("punishments.admin-review.review-time", 60);
         String autoBanDuration = plugin.getConfig().getString("punishments.admin-review.auto-ban-duration", "7d");

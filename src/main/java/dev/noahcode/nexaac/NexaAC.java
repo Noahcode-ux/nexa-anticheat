@@ -40,6 +40,9 @@ public class NexaAC extends JavaPlugin {
     private DatabaseManager databaseManager;
     private dev.noahcode.nexaac.physics.AsyncPhysicsEngine asyncPhysicsEngine;
 
+    /**
+     * Initializes NexaAC, its managers, integrations, commands, listeners, scheduled tasks, and configuration.
+     */
     @Override
     public void onEnable() {
         instance = this;
@@ -183,10 +186,30 @@ public class NexaAC extends JavaPlugin {
     public StaffChatManager getStaffChatManager() { return staffChatManager; }
     public AdminToolManager getAdminToolManager() { return adminToolManager; }
     public BanHistoryManager getBanHistoryManager() { return banHistoryManager; }
-    public DatabaseManager getDatabaseManager() { return databaseManager; }
-    public dev.noahcode.nexaac.physics.AsyncPhysicsEngine getAsyncPhysicsEngine() { return asyncPhysicsEngine; }
-    public UpdateManager getUpdateManager() { return updateManager; }
-    public ReplayManager getReplayManager() { return replayManager; }
+    /**
+ * Provides access to the database manager.
+ *
+ * @return the database manager
+ */
+public DatabaseManager getDatabaseManager() { return databaseManager; }
+    /**
+ * Provides access to the asynchronous physics engine.
+ *
+ * @return the asynchronous physics engine
+ */
+public dev.noahcode.nexaac.physics.AsyncPhysicsEngine getAsyncPhysicsEngine() { return asyncPhysicsEngine; }
+    /**
+ * Provides access to the update manager.
+ *
+ * @return the update manager
+ */
+public UpdateManager getUpdateManager() { return updateManager; }
+    /**
+ * Provides access to the replay manager.
+ *
+ * @return the replay manager
+ */
+public ReplayManager getReplayManager() { return replayManager; }
 
     /**
      * Check if a player is a test account (can be flagged/banned even with OP).

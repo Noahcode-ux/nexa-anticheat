@@ -24,6 +24,11 @@ public class CombatListener implements Listener {
         this.checkManager = checkManager;
     }
 
+    /**
+     * Processes player attacks for combat validation, violation tracking, and suspicious behavior detection.
+     *
+     * @param event the entity damage event to process
+     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onAttack(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;

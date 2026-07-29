@@ -31,10 +31,20 @@ public class RestAPI {
     private ThreadPoolExecutor executor;
     private final Map<String, List<Long>> rateLimits = new ConcurrentHashMap<>();
 
+    /**
+     * Creates the REST API for the specified plugin.
+     *
+     * @param plugin the plugin instance used by the REST API
+     */
     public RestAPI(NexaAC plugin) {
         this.plugin = plugin;
     }
 
+    /**
+     * Starts the embedded REST API on the configured port when the API is enabled.
+     *
+     * <p>If startup fails, the error is logged and the server remains unavailable.</p>
+     */
     public void start() {
         if (!plugin.getConfig().getBoolean("api.enabled", true)) return;
         
@@ -98,6 +108,12 @@ public class RestAPI {
         return "";
     }
 
+    /**
+     * Determines whether the provided API key matches the configured API key.
+     *
+     * @param providedKey the API key supplied with the request
+     * @return {@code true} if both keys are present and equal, {@code false} otherwise
+     */
     private boolean isAuthorized(String providedKey) {
         String expectedKey = plugin.getConfig().getString("api.key", "");
         if (expectedKey.isEmpty() || providedKey.isEmpty()) {
@@ -108,6 +124,13 @@ public class RestAPI {
         return MessageDigest.isEqual(expectedBytes, providedBytes);
     }
 
+    /**
+     * Determines whether the request exceeds the per-key request limit.
+     *
+     * @param exchange the HTTP exchange used to identify unauthenticated requests by client IP
+     * @param token    the authentication token used to identify authenticated requests
+     * @return {@code true} if the key has made at least 60 requests within the last minute, {@code false} otherwise
+     */
     private boolean checkRateLimit(HttpExchange exchange, String token) {
         String ip = exchange.getRemoteAddress().getAddress().getHostAddress();
         String key = token.isEmpty() ? ip : token;
@@ -125,6 +148,14 @@ public class RestAPI {
         return false;
     }
 
+    /**
+     * Records an audit entry for a REST API request.
+     *
+     * @param exchange the HTTP exchange containing the request details
+     * @param token    the authentication token associated with the request
+     * @param status   the HTTP response status
+     * @param details  additional information about the request outcome
+     */
     private void logAudit(HttpExchange exchange, String token, int status, String details) {
         String ip = exchange.getRemoteAddress().getAddress().getHostAddress();
         String method = exchange.getRequestMethod();
@@ -134,6 +165,13 @@ public class RestAPI {
             ip, who, method, path, status, details));
     }
 
+    /**
+     * Sends a JSON response with configured CORS headers.
+     *
+     * @param exchange the HTTP exchange receiving the response
+     * @param status the HTTP response status
+     * @param responseBody the JSON response content
+     */
     private void sendJson(HttpExchange exchange, int status, String responseBody) {
         try {
             // Apply secure CORS lock from config
@@ -158,6 +196,13 @@ public class RestAPI {
         }
     }
 
+    /**
+     * Sends a JSON error response with the specified status and message.
+     *
+     * @param exchange the HTTP exchange receiving the response
+     * @param status   the HTTP status code
+     * @param errorMsg the error message
+     */
     private void sendError(HttpExchange exchange, int status, String errorMsg) {
         JsonObject json = new JsonObject();
         json.addProperty("error", errorMsg);
@@ -165,6 +210,12 @@ public class RestAPI {
         sendJson(exchange, status, json.toString());
     }
 
+    /**
+     * Extracts the requested page number from a query string.
+     *
+     * @param query the URL query string
+     * @return the parsed page number, with a minimum value of {@code 1}
+     */
     private int getPage(String query) {
         if (query == null) return 1;
         for (String param : query.split("&")) {
@@ -176,6 +227,12 @@ public class RestAPI {
         return 1;
     }
 
+    /**
+     * Extracts the requested page size from a query string.
+     *
+     * @param query the query string containing an optional {@code limit} parameter
+     * @return a page size between 1 and 100, or 20 when the parameter is absent or invalid
+     */
     private int getLimit(String query) {
         if (query == null) return 20;
         for (String param : query.split("&")) {
@@ -263,6 +320,11 @@ public class RestAPI {
 
     // --- Player EndPoint ---
     private class PlayerHandler implements HttpHandler {
+        /**
+         * Handles authenticated requests by returning summary data for an online player.
+         *
+         * @return the player's name, UUID, ping, and total violation count
+         */
         @Override
         public void handle(HttpExchange exchange) {
             String token = getApiKey(exchange);
@@ -462,6 +524,11 @@ public class RestAPI {
 
     // --- Ban EndPoint ---
     private class BanHandler implements HttpHandler {
+        /**
+         * Handles authenticated API requests to ban an online player.
+         *
+         * @param exchange the HTTP exchange containing the request and response
+         */
         @Override
         public void handle(HttpExchange exchange) {
             String token = getApiKey(exchange);
@@ -600,6 +667,9 @@ public class RestAPI {
 
     // --- History EndPoint (Paginated) ---
     private class HistoryHandler implements HttpHandler {
+        /**
+         * Handles authenticated requests to retrieve a player's ban history.
+         */
         @Override
         public void handle(HttpExchange exchange) {
             String token = getApiKey(exchange);
@@ -687,6 +757,9 @@ public class RestAPI {
 
     // --- Verify EndPoint ---
     private class VerifyHandler implements HttpHandler {
+        /**
+         * Verifies a dashboard code for an optional player name using the dashboard secret.
+         */
         @Override
         public void handle(HttpExchange exchange) {
             String token = getApiKey(exchange);
@@ -775,6 +848,9 @@ public class RestAPI {
 
     // --- Performance EndPoint ---
     private class PerformanceHandler implements HttpHandler {
+        /**
+         * Handles authenticated requests by returning current server performance metrics.
+         */
         @Override
         public void handle(HttpExchange exchange) {
             String token = getApiKey(exchange);
@@ -807,6 +883,11 @@ public class RestAPI {
 
     // --- Inventory EndPoint ---
     private class InventoryHandler implements HttpHandler {
+        /**
+         * Returns the inventory contents of an online player.
+         *
+         * @return the player's name and non-empty inventory slots, including each item's slot, material, and amount
+         */
         @Override
         public void handle(HttpExchange exchange) {
             String token = getApiKey(exchange);
@@ -868,6 +949,9 @@ public class RestAPI {
 
     // --- Replays EndPoint (Paginated & Filterable) ---
     private class ReplaysHandler implements HttpHandler {
+        /**
+         * Handles authenticated requests to list replays or retrieve the frames for a specific replay.
+         */
         @Override
         public void handle(HttpExchange exchange) {
             String token = getApiKey(exchange);
