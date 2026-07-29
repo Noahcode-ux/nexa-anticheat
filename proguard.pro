@@ -15,7 +15,7 @@
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,SourceFile,LineNumberTable
 
 # Bukkit/Paper loads this class from plugin.yml.
--keep public class dev.yourname.nexaac.NexaAC {
+-keep public class dev.noahcode.nexaac.NexaAC {
     public <init>();
     public void onEnable();
     public void onDisable();
@@ -29,12 +29,12 @@
 }
 
 # Keep public command/API surface stable for Bukkit, REST helpers, and admin tooling.
--keep class dev.yourname.nexaac.command.** { *; }
--keep class dev.yourname.nexaac.api.** { *; }
+-keep class dev.noahcode.nexaac.command.** { *; }
+-keep class dev.noahcode.nexaac.api.** { *; }
 
 # ProtocolLib wrappers can be sensitive to signatures and anonymous/inner classes.
--keep class dev.yourname.nexaac.checks.combat.TriggerBotCheck$ProtocolLibHelper { *; }
--keep class dev.yourname.nexaac.manager.HistoryAndFreezeManager$ProtocolLibHelper { *; }
+-keep class dev.noahcode.nexaac.checks.combat.TriggerBotCheck$ProtocolLibHelper { *; }
+-keep class dev.noahcode.nexaac.manager.HistoryAndFreezeManager$ProtocolLibHelper { *; }
 
 -dontwarn org.bukkit.**
 -dontwarn io.papermc.**

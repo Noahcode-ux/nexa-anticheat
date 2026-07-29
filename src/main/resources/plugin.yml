@@ -1,6 +1,6 @@
 name: NexaAC
 version: '${project.version}'
-main: dev.yourname.nexaac.NexaAC
+main: dev.noahcode.nexaac.NexaAC
 api-version: 1.21
 authors: [NexaDev]
 description: Nexa AntiCheat - Advanced cheat detection for Paper 1.21+

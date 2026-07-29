@@ -35,18 +35,15 @@
 
 ---
 
-## 🎬 The "Judgment Strike" Ban Sequence
+## ⚡ The Lightning-then-Ban Sequence
 
-When a player is banned, **NexaAC** doesn't just kick them—it executes them with a celestial show:
+When a player is banned, **NexaAC** executes them with a quick, dramatic strike:
 
 ```
 [Ban Triggered] 
-   └── ❄️ Freeze: Movement/inputs locked & screen flashes white.
-   └── ⚡ Sky Crack: Cosmetic lightning strikes and deep thunder echoes.
-   └── 💫 Beam of Light: A cylinder of celestial stars envelops the target.
-   └── 🔨 Mace of Judgment: A massive hammer materializes and swings downward.
-   └── 💥 Shatter: Target dissolves in an explosion of portal particles.
-   └── [Connection Terminated]
+   └── ⚡ Lightning: Cosmetic non-damaging lightning bolt strikes the target.
+   └── 🔊 Audio: Thunder claps loudly at the location.
+   └── [Connection Terminated] (Delay configurable in config.yml)
 ```
 
 ---
@@ -73,7 +70,7 @@ When a player is banned, **NexaAC** doesn't just kick them—it executes them wi
 | `/nac freeze <player>` | Freeze/screenshare lock a player | `nexaac.admin` |
 | `/nac unfreeze <player>` | Safely release a frozen player | `nexaac.admin` |
 | `/nac approve <player>` | Dismiss active review flags | `nexaac.admin` |
-| `/nac punish <player>` | Manually execute the Judgment Strike ban | `nexaac.admin` |
+| `/nac punish <player>` | Manually execute the lightning-then-ban | `nexaac.admin` |
 | `/nac reload` | Reload configuration files | `nexaac.admin` |
 
 ---

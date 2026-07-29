@@ -57,6 +57,19 @@ punishments:
     ban-screen: "&d&lNexaAC &8» &4&lRESTRICTED\n\n&cYour connection has been terminated by the anti-cheat.\n\n&7Suspect: &f{player}\n&7Detection: &c{check}\n&7Duration: &f{duration}\n&7Ticket ID: &d#NEXA-{by}\n\n&8Appeal at: discord.gg/yourserver"
 
 # ============================================
+# BAN EFFECT SETTINGS
+# ============================================
+ban-effect:
+  # The type of visual effect (currently only 'lightning' is supported)
+  type: "lightning"
+  # How many ticks to delay the kick/ban execution after the strike (20 ticks = 1 second)
+  delay-ticks: 10
+  # The sound played at the location of the strike
+  sound: "ENTITY_LIGHTNING_BOLT_THUNDER"
+  sound-volume: 2.0
+  sound-pitch: 1.0
+
+# ============================================
 # BROADCAST SETTINGS
 # ============================================
 broadcast:
@@ -70,8 +83,6 @@ broadcast:
   ban-title-fadein: 10
   ban-title-stay: 70
   ban-title-fadeout: 20
-  # Delay before kick after title (ticks, 20 = 1 second)
-  ban-kick-delay: 40
   # Sound played on ban broadcast
   ban-sound: "ENTITY_WITHER_DEATH"
   ban-sound-volume: 0.5
@@ -151,6 +162,9 @@ checks:
   speed:
     enabled: true
     max-speed-multiplier: 1.28
+  phase:
+    enabled: true
+    vl-weight: 5
   nofall:
     enabled: true
     min-fall-damage-distance: 3.5
@@ -160,9 +174,15 @@ checks:
     max-blocks-per-second: 6
   badpackets:
     enabled: true
+  antispam:
+    enabled: true
+    min-chat-delay: 1500
   timer:
     enabled: true
     max-tps-ratio: 1.1
+    balance-threshold: 220.0
+    sample-threshold: 5
+    vl-weight: 8
   reach:
     enabled: true
     max-reach: 3.2
@@ -196,6 +216,11 @@ checks:
     deep-y-level: 20
   freecam:
     enabled: true
+    block-reach: 5.6
+    entity-reach: 5.4
+    vl-weight: 6
+  physics-engine:
+    mismatch-threshold: 0.015
 
 # Player Investigation Freeze Settings
 freeze:
@@ -207,11 +232,39 @@ freeze:
 
 # Discord integration
 discord:
-  webhook-url: "https://discordapp.com/api/webhooks/1521509788842852522/6rWyHSneNk5fn3fh0ZnVLSee1mLjumGiR-U8SCkwK07OQlKIteQfwn5RovBk0c7utXsK"
+  webhook-url: "INSERT_WEBHOOK_URL_HERE"
 
 
 # API Configuration
 api:
   enabled: true
   port: 8080
-  key: 'NexaSecretApiKey2026!'
+  key: ""
+
+# Discord Bot Integration (for external Discord bot setup)
+discord-bot:
+  # The bot token of your external Discord bot
+  bot-token: "YOUR_DISCORD_BOT_TOKEN"
+  # The Discord guild ID where the bot resides
+  guild-id: "YOUR_DISCORD_GUILD_ID"
+  # Name of the category where ticket channels will be created
+  ticket-category-name: "tickets"
+  # List of roles (names) allowed to manage tickets and view alerts
+  staff-role-names:
+    - "Admin"
+    - "Staff"
+    - "Moderator"
+
+# Auto-updater configuration
+updates:
+  # The raw URL of your public GitHub Gist JSON manifest for updates
+  manifest-url: "YOUR_GIST_URL"
+
+# MySQL settings for database logging / ban history sync
+mysql:
+  host: "localhost"
+  port: 3306
+  database: "nexaac"
+  username: "root"
+  password: "YOUR_DB_PASSWORD"
+

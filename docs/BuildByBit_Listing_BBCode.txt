@@ -19,7 +19,8 @@ NexaAC is a custom Paper/Spigot anti-cheat built for modern 1.21.x servers. It t
 [*][B]Freeze system:[/B] Freeze players, lock their screen with an inventory GUI, allow freeze chat, and auto-punish logout evasion behavior.
 [*][B]Admin tools:[/B] Admin GUI, vanish/admin mode, CPS monitor, aim visualizer, inventory spy, ping check, xray report, freecam report, fake entity test, ghost block scan, alt scan, trap box, and history review.
 [*][B]Discord webhook support:[/B] Sends configured webhook alerts for ban, unban, and review-evasion events.
-[*][B]REST API:[/B] Built-in API for an external panel or Discord bot to query stats, players, player details, history, and perform moderation actions with an API key.
+[*][B]REST API:[/B] Hardened REST API for an external panel or Discord bot to query stats, players, player details, history, and perform moderation actions securely using Bearer token authentication.
+[*][B]Auto-Updater:[/B] Built-in auto-update staging that queries your public GitHub Gist manifest and downloads new JARs automatically on reload/restart.
 [*][B]ProtocolLib support:[/B] Soft-depends on ProtocolLib. Some packet/honeypot behavior can use ProtocolLib when available.
 [*][B]Obfuscated release support:[/B] ProGuard-ready build profile included for production jars.
 [/LIST]
@@ -64,7 +65,7 @@ If a suspect disconnects during a pending review, the plugin treats it as review
 [/LIST]
 
 [SIZE=5][B]REST API Endpoints[/B][/SIZE]
-The API is controlled by [CODE]api.enabled[/CODE], [CODE]api.port[/CODE], and [CODE]api.key[/CODE]. GET endpoints accept [CODE]Authorization: Bearer <key>[/CODE] or [CODE]?key=<key>[/CODE]. POST endpoints use JSON bodies with [CODE]key[/CODE].
+The API is controlled by [CODE]api.enabled[/CODE], [CODE]api.port[/CODE], and [CODE]api.key[/CODE]. All endpoints require secure headers using [CODE]Authorization: Bearer <key>[/CODE]. Fallback query-param or body-field authentication has been removed for hardening.
 
 [LIST]
 [*][CODE]GET /api/stats[/CODE]
@@ -90,7 +91,7 @@ The API is controlled by [CODE]api.enabled[/CODE], [CODE]api.port[/CODE], and [C
 [CODE]/nac vl <player>[/CODE] - View violations
 [CODE]/nac clear <player> [check][/CODE] - Clear violations
 [CODE]/nac approve <player>[/CODE] - Approve review
-[CODE]/nac punish <player>[/CODE] - Punish review
+[CODE]/nac punish <player>[/CODE] - Execute lightning-then-ban sequence
 [CODE]/nac pending[/CODE] - View pending reviews
 [CODE]/nac claim <player>[/CODE] - Claim a review
 [CODE]/nac done <player> <approve/ban>[/CODE] - Resolve a claimed review
@@ -111,7 +112,8 @@ The API is controlled by [CODE]api.enabled[/CODE], [CODE]api.port[/CODE], and [C
 [CODE]/nac info[/CODE] - Plugin info
 [CODE]/nac sc <message|toggle>[/CODE] - Staff chat
 [CODE]/nac vpn <on/off/whitelist>[/CODE] - VPN blocker controls
-[CODE]/nac api generate[/CODE] - Generate API key, owner permission required
+[CODE]/nac apikey regenerate[/CODE] - Rotate/regenerate REST API key, owner permission required
+[CODE]/nac discord setup[/CODE] - Show external Discord bot integration details and connection URL
 
 [SIZE=5][B]Permissions[/B][/SIZE]
 [LIST]

@@ -26,6 +26,7 @@ nexaac.admin - Full admin command access
 nexaac.alerts - Receive staff alerts
 nexaac.bypass - Bypass checks unless listed as a test account
 nexaac.owner - Owner-only API key/owner panel command access in code
+nexaac.update - Receive auto-updater staging alerts on join
 
 Suggested tags:
 anticheat, anti cheat, paper, spigot, minecraft 1.21, killaura, autoclicker, triggerbot, xray, freecam, staff review, discord webhook, rest api, admin tools, freeze
