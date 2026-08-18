@@ -38,7 +38,6 @@ public class NexaAC extends JavaPlugin {
     private AdminToolManager adminToolManager;
     private BanHistoryManager banHistoryManager;
     private DatabaseManager databaseManager;
-    private dev.noahcode.nexaac.physics.AsyncPhysicsEngine asyncPhysicsEngine;
 
     @Override
     public void onEnable() {
@@ -68,7 +67,6 @@ public class NexaAC extends JavaPlugin {
         adminToolManager = new AdminToolManager(this);
         banHistoryManager = new BanHistoryManager(this);
         replayManager = new ReplayManager(this);
-        asyncPhysicsEngine = new dev.noahcode.nexaac.physics.AsyncPhysicsEngine(this);
         
         updateManager = new UpdateManager(this);
         updateManager.checkForUpdates();
@@ -165,9 +163,6 @@ public class NexaAC extends JavaPlugin {
         if (trapManager != null) {
             trapManager.clearAll();
         }
-        if (asyncPhysicsEngine != null) {
-            asyncPhysicsEngine.shutdown();
-        }
         getLogger().info("NexaAC disabled.");
     }
 
@@ -184,7 +179,6 @@ public class NexaAC extends JavaPlugin {
     public AdminToolManager getAdminToolManager() { return adminToolManager; }
     public BanHistoryManager getBanHistoryManager() { return banHistoryManager; }
     public DatabaseManager getDatabaseManager() { return databaseManager; }
-    public dev.noahcode.nexaac.physics.AsyncPhysicsEngine getAsyncPhysicsEngine() { return asyncPhysicsEngine; }
     public UpdateManager getUpdateManager() { return updateManager; }
     public ReplayManager getReplayManager() { return replayManager; }
 
