@@ -173,6 +173,11 @@ public class PunishmentManager implements Listener {
         int reviewSeconds = plugin.getConfig().getInt("punishments.admin-review.review-time", 60);
         String autoBanDuration = plugin.getConfig().getString("punishments.admin-review.auto-ban-duration", "7d");
 
+        String flagId = "";
+        if (plugin.getReplayManager() != null) {
+            flagId = plugin.getReplayManager().saveReplay(suspect, check, vl);
+        }
+
         pendingCheckReasons.put(suspect.getUniqueId(), check);
 
         // Build alert from config
@@ -215,6 +220,9 @@ public class PunishmentManager implements Listener {
                 staff.sendMessage(title);
                 staff.sendMessage(playerLine);
                 staff.sendMessage(checkLine);
+                if (!flagId.isEmpty()) {
+                    staff.sendMessage(color("  &7Replay ID: &b" + flagId));
+                }
                 staff.sendMessage(timerLine);
                 staff.sendMessage(approveLine);
                 staff.sendMessage(punishLine);

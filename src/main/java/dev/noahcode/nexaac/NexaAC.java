@@ -12,6 +12,7 @@ import dev.noahcode.nexaac.manager.HistoryAndFreezeManager;
 import dev.noahcode.nexaac.manager.StaffChatManager;
 import dev.noahcode.nexaac.manager.AdminToolManager;
 import dev.noahcode.nexaac.manager.UpdateManager;
+import dev.noahcode.nexaac.manager.ReplayManager;
 import dev.noahcode.nexaac.api.RestAPI;
 import dev.noahcode.nexaac.command.NexaACCommand;
 import dev.noahcode.nexaac.command.VerifyCommand;
@@ -24,6 +25,7 @@ public class NexaAC extends JavaPlugin {
 
     private static NexaAC instance;
     private UpdateManager updateManager;
+    private ReplayManager replayManager;
     private CheckManager checkManager;
     private PlayerDataManager playerDataManager;
     private PunishmentManager punishmentManager;
@@ -64,6 +66,7 @@ public class NexaAC extends JavaPlugin {
         staffChatManager = new StaffChatManager(this);
         adminToolManager = new AdminToolManager(this);
         banHistoryManager = new BanHistoryManager(this);
+        replayManager = new ReplayManager(this);
         
         updateManager = new UpdateManager(this);
         updateManager.checkForUpdates();
@@ -177,6 +180,7 @@ public class NexaAC extends JavaPlugin {
     public BanHistoryManager getBanHistoryManager() { return banHistoryManager; }
     public DatabaseManager getDatabaseManager() { return databaseManager; }
     public UpdateManager getUpdateManager() { return updateManager; }
+    public ReplayManager getReplayManager() { return replayManager; }
 
     /**
      * Check if a player is a test account (can be flagged/banned even with OP).

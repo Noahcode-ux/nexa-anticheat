@@ -84,6 +84,7 @@ public class CombatListener implements Listener {
         if (plugin.shouldBypass(attacker)) return;
 
         PlayerData data = plugin.getPlayerDataManager().getData(attacker);
+        data.attackedThisTick = true;
 
         data.triggerBotHits++;
         
