@@ -405,6 +405,27 @@ public class NexaACCommand implements CommandExecutor, TabCompleter {
                     send(sender, "&cPlayer is not frozen.");
                 }
             }
+
+            case "replay" -> {
+                if (!(sender instanceof Player admin)) {
+                    send(sender, "&cOnly players can use replay.");
+                    return true;
+                }
+                if (args.length < 2) {
+                    send(sender, "&cUsage: /nac replay <player|stop>");
+                    return true;
+                }
+                if (args[1].equalsIgnoreCase("stop")) {
+                    plugin.getReplayManager().stopReplay(admin);
+                } else {
+                    Player target = Bukkit.getPlayer(args[1]);
+                    if (target == null) {
+                        send(sender, "&cPlayer not found or offline.");
+                        return true;
+                    }
+                    plugin.getReplayManager().startReplay(admin, target.getUniqueId());
+                }
+            }
             
             case "frozen" -> {
                 Set<UUID> frozen = plugin.getHistoryAndFreezeManager().getFrozenPlayers().keySet();

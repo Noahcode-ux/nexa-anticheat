@@ -79,6 +79,12 @@ public class MovementListener implements Listener {
             checkManager.speed.handleMovement(player, data);
             checkManager.noFall.handleMovement(player, data);
             checkManager.velocity.handleMovement(player, data);
+
+            // New advanced movement checks
+            checkManager.jesus.handleMovement(player, data);
+            checkManager.step.handleMovement(player, data);
+            checkManager.airJump.handleMovement(player, data);
+            checkManager.strafe.handleMovement(player, data);
         }
         checkManager.badPackets.handleRotation(player, data,
                 event.getTo() != null ? event.getTo().getYaw() : 0,

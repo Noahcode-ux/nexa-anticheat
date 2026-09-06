@@ -39,6 +39,15 @@ public class PlayerData {
     public final Deque<Double> speedHistory = new ArrayDeque<>();
     public double flyVerticalBuffer = 0.0;
 
+    // --- New movement check tracking ---
+    public double jesusBuffer = 0.0;          // JesusCheck buffer
+    public double stepBuffer = 0.0;           // StepCheck buffer
+    public double jumpHeightTracker = 0.0;    // StepCheck: max Y during current jump
+    public double airJumpBuffer = 0.0;        // AirJumpCheck buffer
+    public long lastSlimeBounceTime = 0L;     // AirJumpCheck: slime block interaction
+    public double strafeBuffer = 0.0;         // StrafeCheck buffer
+    public double lastAirMovementAngle = 0.0; // StrafeCheck: last movement direction angle
+
     // --- Timer/Packet tracking ---
     public long lastPacketTime = System.currentTimeMillis();
     public int packetCount = 0;

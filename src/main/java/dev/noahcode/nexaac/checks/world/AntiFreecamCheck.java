@@ -21,6 +21,20 @@ public class AntiFreecamCheck extends Check {
     public void handleBlockInteraction(Player player, PlayerData data, Block block, String action) {
         if (!shouldCheck(player, data) || block == null) return;
 
+        // Skip check for respawn anchors and crying obsidian (common in safe anchor PvP)
+        // These are often interacted with rapidly and can cause false positives
+        if (block.getType().name().contains("RESPAWN_ANCHOR") ||
+            block.getType().name().contains("CRYING_OBSIDIAN")) {
+            data.freecamBlockedInteractions = Math.max(0, data.freecamBlockedInteractions - 1);
+            return;
+        }
+
+        // Skip for beds in the nether (common PvP tactic, explosion interactions)
+        if (block.getType().name().contains("BED")) {
+            data.freecamBlockedInteractions = Math.max(0, data.freecamBlockedInteractions - 1);
+            return;
+        }
+
         Location target = block.getBoundingBox().getCenter().toLocation(block.getWorld());
         double blockReach = plugin.getConfig().getDouble("checks.freecam.block-reach", 5.6);
         checkSight(player, data, target, block, action + " " + block.getType(), blockReach);
@@ -55,6 +69,13 @@ public class AntiFreecamCheck extends Check {
     private void checkSight(Player player, PlayerData data, Location target, Block allowedTargetBlock, String action, double maxReach) {
         Location eye = player.getEyeLocation();
         if (!eye.getWorld().equals(target.getWorld())) return;
+
+        // Grace period after block placement (common in PvP - placing anchors/crystals)
+        // This prevents false flags when rapidly placing and interacting
+        if (System.currentTimeMillis() - data.lastPlaceTime < 500L) {
+            data.freecamBlockedInteractions = Math.max(0, data.freecamBlockedInteractions - 1);
+            return;
+        }
 
         double distance = eye.distance(target);
         if (distance > maxReach + pingReachBuffer(player)) {

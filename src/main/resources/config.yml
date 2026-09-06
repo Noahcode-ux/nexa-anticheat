@@ -168,6 +168,15 @@ checks:
   nofall:
     enabled: true
     min-fall-damage-distance: 3.5
+  jesus:
+    enabled: true
+  step:
+    enabled: true
+  airjump:
+    enabled: true
+  strafe:
+    enabled: true
+    max-angle-change: 25.0
   scaffold:
     enabled: true
     angle-check: true

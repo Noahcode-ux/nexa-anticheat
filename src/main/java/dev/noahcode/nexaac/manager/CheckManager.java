@@ -38,6 +38,10 @@ public class CheckManager {
     public final NoFallCheck noFall;
     public final ScaffoldCheck scaffold;
     public PhaseCheck phase;
+    public final JesusCheck jesus;
+    public final StepCheck step;
+    public final AirJumpCheck airJump;
+    public final StrafeCheck strafe;
 
     // Packets
     public final TimerCheck timer;
@@ -66,6 +70,10 @@ public class CheckManager {
         noFall = register(new NoFallCheck(plugin));
         scaffold = register(new ScaffoldCheck(plugin));
         phase = register(new PhaseCheck(plugin));
+        jesus = register(new JesusCheck(plugin));
+        step = register(new StepCheck(plugin));
+        airJump = register(new AirJumpCheck(plugin));
+        strafe = register(new StrafeCheck(plugin));
 
         timer = register(new TimerCheck(plugin));
         badPackets = register(new BadPacketsCheck(plugin));

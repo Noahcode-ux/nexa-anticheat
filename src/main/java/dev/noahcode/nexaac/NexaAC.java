@@ -11,6 +11,7 @@ import dev.noahcode.nexaac.manager.DatabaseManager;
 import dev.noahcode.nexaac.manager.HistoryAndFreezeManager;
 import dev.noahcode.nexaac.manager.StaffChatManager;
 import dev.noahcode.nexaac.manager.AdminToolManager;
+import dev.noahcode.nexaac.manager.ReplayManager;
 import dev.noahcode.nexaac.manager.UpdateManager;
 import dev.noahcode.nexaac.api.RestAPI;
 import dev.noahcode.nexaac.command.NexaACCommand;
@@ -36,6 +37,7 @@ public class NexaAC extends JavaPlugin {
     private AdminToolManager adminToolManager;
     private BanHistoryManager banHistoryManager;
     private DatabaseManager databaseManager;
+    private ReplayManager replayManager;
 
     @Override
     public void onEnable() {
@@ -64,10 +66,13 @@ public class NexaAC extends JavaPlugin {
         staffChatManager = new StaffChatManager(this);
         adminToolManager = new AdminToolManager(this);
         banHistoryManager = new BanHistoryManager(this);
-        
+
+        replayManager = new ReplayManager(this);
+        replayManager.start();
+
         updateManager = new UpdateManager(this);
         updateManager.checkForUpdates();
-        
+
         restAPI = new RestAPI(this);
         restAPI.start();
 
@@ -145,6 +150,9 @@ public class NexaAC extends JavaPlugin {
         if (restAPI != null) {
             restAPI.stop();
         }
+        if (replayManager != null) {
+            replayManager.stop();
+        }
         if (databaseManager != null) {
             databaseManager.disconnect();
         }
@@ -177,6 +185,7 @@ public class NexaAC extends JavaPlugin {
     public BanHistoryManager getBanHistoryManager() { return banHistoryManager; }
     public DatabaseManager getDatabaseManager() { return databaseManager; }
     public UpdateManager getUpdateManager() { return updateManager; }
+    public ReplayManager getReplayManager() { return replayManager; }
 
     /**
      * Check if a player is a test account (can be flagged/banned even with OP).
