@@ -13,7 +13,6 @@ import dev.noahcode.nexaac.manager.StaffChatManager;
 import dev.noahcode.nexaac.manager.AdminToolManager;
 import dev.noahcode.nexaac.manager.ReplayManager;
 import dev.noahcode.nexaac.manager.UpdateManager;
-import dev.noahcode.nexaac.manager.ReplayManager;
 import dev.noahcode.nexaac.api.RestAPI;
 import dev.noahcode.nexaac.command.NexaACCommand;
 import dev.noahcode.nexaac.command.VerifyCommand;
@@ -39,7 +38,6 @@ public class NexaAC extends JavaPlugin {
     private AdminToolManager adminToolManager;
     private BanHistoryManager banHistoryManager;
     private DatabaseManager databaseManager;
-    private ReplayManager replayManager;
 
     @Override
     public void onEnable() {

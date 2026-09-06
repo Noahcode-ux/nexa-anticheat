@@ -34,6 +34,7 @@ public class ReplayManager {
     private final File replaysFolder;
     private final File indexFile;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+    private BukkitRunnable recordingTask;
 
     public ReplayManager(NexaAC plugin) {
         this.plugin = plugin;
@@ -44,7 +45,7 @@ public class ReplayManager {
         this.indexFile = new File(replaysFolder, "index.json");
         
         // Start global recording task (ticks once every server tick)
-        new BukkitRunnable() {
+        recordingTask = new BukkitRunnable() {
             @Override
             public void run() {
                 int sampleRate = plugin.getConfig().getInt("replays.sample-rate", 1);
@@ -58,7 +59,20 @@ public class ReplayManager {
                     recordTick(player);
                 }
             }
-        }.runTaskTimer(plugin, 1L, 1L);
+        };
+        recordingTask.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    public void stop() {
+        if (recordingTask != null) {
+            recordingTask.cancel();
+            recordingTask = null;
+        }
+        for (PlaybackSession session : new ArrayList<>(activePlaybacks.values())) {
+            session.stop();
+        }
+        activePlaybacks.clear();
+        playerBuffers.clear();
     }
 
     private void recordTick(Player player) {
