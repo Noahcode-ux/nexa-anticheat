@@ -3,9 +3,9 @@
 # ⚡ NexaAC (Nexa AntiCheat) ⚡
 ### *The Ultimate Celestial Defense System for Minecraft Servers*
 
-[![Version](https://img.shields.io/badge/Version-1.0.0-blueviolet.svg?style=for-the-badge)]()
+[![Version](https://img.shields.io/badge/Version-1.0.1-blueviolet.svg?style=for-the-badge)]()
 [![Platform](https://img.shields.io/badge/Platform-Spigot%20%7C%20Paper%201.20.x--1.21.x-red.svg?style=for-the-badge)]()
-[![Java](https://img.shields.io/badge/Java-17%2B-orange.svg?style=for-the-badge)]()
+[![Java](https://img.shields.io/badge/Java-21%2B-orange.svg?style=for-the-badge)]()
 [![Build Status](https://img.shields.io/badge/Build-Success-brightgreen.svg?style=for-the-badge)]()
 
 ---
@@ -51,12 +51,12 @@ When a player is banned, **NexaAC** executes them with a quick, dramatic strike:
 ## 📦 Quick Setup
 
 ### Prerequisites
-*   Java **17+**
+*   Java **21+**
 *   Spigot or Paper **1.20.x / 1.21.x**
 
 ### Installation
-1.  Download the latest release jar from your builds.
-2.  Drop `NexaAC-1.0.0.jar` into your server's `plugins/` directory.
+1.  Download the latest release JAR from the repository Releases page (or build with `mvn clean package`).
+2.  Drop `NexaAC-1.0.1.jar` into your server's `plugins/` directory.
 3.  Restart the server to generate default configurations.
 4.  Configure MySQL details and Discord webhook URLs inside `plugins/NexaAC/config.yml`.
 

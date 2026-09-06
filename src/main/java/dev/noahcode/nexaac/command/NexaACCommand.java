@@ -12,6 +12,11 @@ import org.bukkit.BanList;
 import org.bukkit.entity.Player;
 
 import java.util.*;
+import java.io.OutputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 public class NexaACCommand implements CommandExecutor, TabCompleter {
 
@@ -729,6 +734,125 @@ public class NexaACCommand implements CommandExecutor, TabCompleter {
                 }
                 
                 plugin.getPunishmentManager().resolveClaim(targetUuid, admin, approve);
+            }
+
+            case "replay" -> {
+                if (!(sender instanceof Player admin)) {
+                    send(sender, "&cThis command must be run by a player.");
+                    return true;
+                }
+                if (args.length < 2) {
+                    send(sender, "&cUsage: /nac replay <player|flagId> OR /nac replay <pause/resume/seek/speed>");
+                    return true;
+                }
+                String sub = args[1].toLowerCase();
+                if (sub.equals("pause")) {
+                    var session = plugin.getReplayManager().getPlaybackSession(admin);
+                    if (session != null) session.pause();
+                    else send(sender, "&cNo active replay session.");
+                } else if (sub.equals("resume") || sub.equals("play")) {
+                    var session = plugin.getReplayManager().getPlaybackSession(admin);
+                    if (session != null) session.resume();
+                    else send(sender, "&cNo active replay session.");
+                } else if (sub.equals("seek")) {
+                    if (args.length < 3) {
+                        send(sender, "&cUsage: /nac replay seek <seconds>");
+                        return true;
+                    }
+                    try {
+                        int secs = Integer.parseInt(args[2]);
+                        var session = plugin.getReplayManager().getPlaybackSession(admin);
+                        if (session != null) session.seek(secs);
+                        else send(sender, "&cNo active replay session.");
+                    } catch (NumberFormatException e) {
+                        send(sender, "&cInvalid seconds value.");
+                    }
+                } else if (sub.equals("speed")) {
+                    if (args.length < 3) {
+                        send(sender, "&cUsage: /nac replay speed <multiplier>");
+                        return true;
+                    }
+                    try {
+                        double mult = Double.parseDouble(args[2]);
+                        var session = plugin.getReplayManager().getPlaybackSession(admin);
+                        if (session != null) session.setSpeed(mult);
+                        else send(sender, "&cNo active replay session.");
+                    } catch (NumberFormatException e) {
+                        send(sender, "&cInvalid speed multiplier.");
+                    }
+                } else if (sub.equals("stop")) {
+                    plugin.getReplayManager().stopPlayback(admin);
+                    send(sender, "&aReplay stopped.");
+                } else {
+                    plugin.getReplayManager().startPlayback(admin, args[1]);
+                }
+            }
+
+            case "auth" -> {
+                if (!(sender instanceof Player admin)) {
+                    send(sender, "&cThis command must be run by a player.");
+                    return true;
+                }
+                if (args.length < 2) {
+                    send(sender, "&cUsage: /nac auth <code>");
+                    return true;
+                }
+                String code = args[1].trim();
+                if (code.length() < 3 || code.length() > 10) {
+                    send(sender, "&cInvalid verification code length.");
+                    return true;
+                }
+                
+                send(sender, "&eVerifying auth code with the dashboard backend...");
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                    try {
+                        String secret = plugin.getConfig().getString("api.dashboard-secret", "");
+                        String baseUrl = plugin.getConfig().getString("api.dashboard-url", "");
+                        if (secret.isEmpty() || baseUrl.isEmpty() || secret.contains("CHANGE_ME")) {
+                            Bukkit.getScheduler().runTask(plugin, () -> 
+                                send(admin, "&cDashboard integration is not fully configured (secret/url missing).")
+                            );
+                            return;
+                        }
+                        
+                        java.net.URL url = new java.net.URL(baseUrl + "/api/verify-code");
+                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                        conn.setRequestMethod("POST");
+                        conn.setRequestProperty("Content-Type", "application/json");
+                        conn.setRequestProperty("X-Dashboard-Secret", secret);
+                        conn.setDoOutput(true);
+                        conn.setConnectTimeout(5000);
+                        conn.setReadTimeout(5000);
+                        
+                        JsonObject json = new JsonObject();
+                        json.addProperty("code", code);
+                        json.addProperty("uuid", admin.getUniqueId().toString());
+                        json.addProperty("name", admin.getName());
+                        
+                        try (OutputStream os = conn.getOutputStream()) {
+                            os.write(json.toString().getBytes(StandardCharsets.UTF_8));
+                        }
+                        
+                        int status = conn.getResponseCode();
+                        if (status == 200) {
+                            Bukkit.getScheduler().runTask(plugin, () -> 
+                                send(admin, "&a✔ Account linked successfully to dashboard!")
+                            );
+                        } else {
+                            try (InputStreamReader r = new InputStreamReader(conn.getErrorStream() != null ? conn.getErrorStream() : conn.getInputStream())) {
+                                JsonObject errorJson = JsonParser.parseReader(r).getAsJsonObject();
+                                String msg = errorJson.has("error") ? errorJson.get("error").getAsString() : "Invalid or expired code.";
+                                Bukkit.getScheduler().runTask(plugin, () -> 
+                                    send(admin, "&cVerification failed: " + msg)
+                                );
+                            }
+                        }
+                    } catch (Exception e) {
+                        Bukkit.getScheduler().runTask(plugin, () -> 
+                            send(admin, "&cError connecting to dashboard backend: " + e.getMessage())
+                        );
+                    }
+                });
             }
 
             default -> sendHelp(sender);

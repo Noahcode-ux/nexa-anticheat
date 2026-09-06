@@ -13,6 +13,7 @@ import dev.noahcode.nexaac.manager.StaffChatManager;
 import dev.noahcode.nexaac.manager.AdminToolManager;
 import dev.noahcode.nexaac.manager.ReplayManager;
 import dev.noahcode.nexaac.manager.UpdateManager;
+import dev.noahcode.nexaac.manager.ReplayManager;
 import dev.noahcode.nexaac.api.RestAPI;
 import dev.noahcode.nexaac.command.NexaACCommand;
 import dev.noahcode.nexaac.command.VerifyCommand;
@@ -25,6 +26,7 @@ public class NexaAC extends JavaPlugin {
 
     private static NexaAC instance;
     private UpdateManager updateManager;
+    private ReplayManager replayManager;
     private CheckManager checkManager;
     private PlayerDataManager playerDataManager;
     private PunishmentManager punishmentManager;
@@ -66,10 +68,8 @@ public class NexaAC extends JavaPlugin {
         staffChatManager = new StaffChatManager(this);
         adminToolManager = new AdminToolManager(this);
         banHistoryManager = new BanHistoryManager(this);
-
         replayManager = new ReplayManager(this);
-        replayManager.start();
-
+        
         updateManager = new UpdateManager(this);
         updateManager.checkForUpdates();
 

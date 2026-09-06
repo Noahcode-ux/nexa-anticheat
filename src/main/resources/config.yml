@@ -249,6 +249,17 @@ api:
   enabled: true
   port: 8080
   key: ""
+  # Secret key for server-to-server dashboard communication
+  dashboard-secret: "CHANGE_ME_SECURE_SECRET"
+  # URL where the dashboard backend is running
+  dashboard-url: "https://nexa-dashboard.vercel.app"
+
+# Replay settings for ring buffer recording
+replays:
+  # The duration of the sliding window buffer in seconds (default 30s)
+  buffer-seconds: 30
+  # Record every X ticks (1 = every tick, 2 = every other tick, etc.)
+  sample-rate: 1
 
 # Discord Bot Integration (for external Discord bot setup)
 discord-bot:

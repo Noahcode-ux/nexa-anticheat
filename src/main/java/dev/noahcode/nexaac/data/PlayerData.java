@@ -71,6 +71,7 @@ public class PlayerData {
     public int triggerBotHits = 0;
     public int triggerBotSwings = 0;
     public boolean swungThisTick = false;
+    public boolean attackedThisTick = false;
 
     // --- Rotation tracking ---
     public float lastYaw = 0f;

@@ -393,6 +393,15 @@ public class HistoryAndFreezeManager implements Listener {
         }
     }
 
+    public boolean verifyCode(String code, String targetName) {
+        String name = plugin.getPlayerByVerificationCode(code);
+        if (name == null) return false;
+        if (targetName != null && !targetName.isEmpty()) {
+            return name.equalsIgnoreCase(targetName);
+        }
+        return true;
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
