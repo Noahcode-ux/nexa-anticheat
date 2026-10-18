@@ -127,14 +127,27 @@ public class MovementListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
         Player player = event.getPlayer();
-        if (plugin.getHistoryAndFreezeManager().isFrozen(player.getUniqueId())) {
-            plugin.getHistoryAndFreezeManager().unfreezePlayer(player); // Clean up state
-            
-            // Ban the player
-            String reason = "Logged out while frozen (Investigation bypass)";
+        if (!plugin.getHistoryAndFreezeManager().isFrozen(player.getUniqueId())) {
+            return;
+        }
+
+        String quitReason = event.getReason().name();
+        boolean disconnected = "DISCONNECTED".equals(quitReason);
+        boolean timedOut = "TIMED_OUT".equals(quitReason) || "ERRONEOUS_STATE".equals(quitReason) || "KICKED".equals(quitReason);
+
+        if (disconnected || (timedOut && plugin.getConfig().getBoolean("freeze.ban-on-timeout", false))) {
+            plugin.getHistoryAndFreezeManager().unfreezePlayer(player);
             String duration = plugin.getConfig().getString("freeze.ban-duration", "30d");
-            
             plugin.getPunishmentManager().executeBan(player, "FreezeBypass", duration, "Console");
+            return;
+        }
+
+        if (timedOut) {
+            for (Player staff : org.bukkit.Bukkit.getOnlinePlayers()) {
+                if (staff.hasPermission("nexaac.admin")) {
+                    staff.sendMessage("§8[§c§lNexaAC§8] §e" + player.getName() + " left while frozen (" + quitReason + "). Freeze state will resume on rejoin.");
+                }
+            }
         }
     }
 
@@ -196,6 +209,11 @@ public class MovementListener implements Listener {
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerJoin(org.bukkit.event.player.PlayerJoinEvent event) {
-        plugin.getHistoryAndFreezeManager().checkPlayerVPN(event.getPlayer());
+        Player player = event.getPlayer();
+        plugin.getHistoryAndFreezeManager().checkPlayerVPN(player);
+        if (plugin.getHistoryAndFreezeManager().isFrozen(player.getUniqueId())) {
+            plugin.getHistoryAndFreezeManager().openFreezeScreen(player);
+            player.sendMessage("§8[§b❄ Freeze§8] §eYour investigation freeze has been restored.");
+        }
     }
 }

@@ -5,6 +5,13 @@ version: 1.0
 prefix: "&8[&d&lNexaAC&8]&r"
 debug: false
 
+# Violation cache behavior for offline players
+violations:
+  # Keep cached violations for this many minutes after a player quits.
+  cache-minutes: 30
+  # Reduce each check's cached VL by this amount per offline minute.
+  offline-decay-per-minute: 1
+
 # Test accounts — these players will be checked and can be banned
 # even if they have OP or nexaac.bypass permission.
 # Useful for testing without an alt account.
@@ -15,6 +22,8 @@ test-accounts:
 # PUNISHMENT SETTINGS
 # ============================================
 punishments:
+  # If false, auto-kick/auto-ban decisions use per-check VL only.
+  use-total-vl: false
   warn:
     enabled: true
     threshold: 15
@@ -53,6 +62,8 @@ punishments:
     enabled: true
     threshold: 80
     duration: "30d"
+    # If true, apply a real IP ban entry in addition to name/profile ban.
+    ip-ban: false
     # Ban screen shown to the player being banned
     ban-screen: "&d&lNexaAC &8» &4&lRESTRICTED\n\n&cYour connection has been terminated by the anti-cheat.\n\n&7Suspect: &f{player}\n&7Detection: &c{check}\n&7Duration: &f{duration}\n&7Ticket ID: &d#NEXA-{by}\n\n&8Appeal at: discord.gg/yourserver"
 
@@ -162,6 +173,8 @@ checks:
   speed:
     enabled: true
     max-speed-multiplier: 1.28
+    # High-speed spikes get this VL weight, but still go through normal punishment flow.
+    high-speed-vl-weight: 8
   phase:
     enabled: true
     vl-weight: 5
@@ -238,6 +251,8 @@ freeze:
   message: "&d&lNexaAC &8» &e&lINVESTIGATION\n&c&l⚠ YOU ARE FROZEN BY AN ADMIN! ⚠\n&cDo NOT log out or close your game. Doing so will result in a permanent ban."
   unfrozen-message: "&d&lNexaAC &8» &a&lRELEASED &7You have been unfrozen. Thank you for your cooperation!"
   ban-duration: "30d"
+  # If true, timeout/erroneous_state disconnects while frozen still trigger ban.
+  ban-on-timeout: false
 
 # Discord integration
 discord:

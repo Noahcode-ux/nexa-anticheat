@@ -392,7 +392,6 @@ public class HistoryAndFreezeManager implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
-        frozenPlayers.remove(uuid);
         manualStrictPlayers.remove(uuid);
         plugin.clearVerificationCodeForPlayer(event.getPlayer().getName());
     }

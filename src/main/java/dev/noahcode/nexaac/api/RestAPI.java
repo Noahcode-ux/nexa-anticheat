@@ -403,7 +403,8 @@ public class RestAPI {
                 JsonObject json = callSync(() -> {
                     Player target = Bukkit.getPlayer(targetName);
                     if (target == null) return null;
-                    PlayerData data = plugin.getPlayerDataManager().getData(target);
+                    PlayerData data = plugin.getPlayerDataManager().getDataIfPresent(target.getUniqueId());
+                    if (data == null) return null;
                     JsonObject obj = new JsonObject();
                     obj.addProperty("player", target.getName());
                     obj.addProperty("uuid", target.getUniqueId().toString());
@@ -616,7 +617,8 @@ public class RestAPI {
                 Boolean success = callSync(() -> {
                     Player target = Bukkit.getPlayer(targetName);
                     if (target == null) return false;
-                    PlayerData data = plugin.getPlayerDataManager().getData(target);
+                    PlayerData data = plugin.getPlayerDataManager().getDataIfPresent(target.getUniqueId());
+                    if (data == null) return false;
                     data.clearAllViolations();
                     return true;
                 });
