@@ -1,5 +1,7 @@
 package dev.noahcode.nexaac.manager;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.noahcode.nexaac.NexaAC;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
@@ -13,10 +15,8 @@ import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -39,6 +39,8 @@ public class HistoryAndFreezeManager implements Listener {
     
     // Manually added strict mode players (watched extra hard)
     private final Set<UUID> manualStrictPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<String, VpnCacheEntry> vpnCache = new ConcurrentHashMap<>();
+    private static final long VPN_CACHE_TTL_MS = 24L * 60L * 60L * 1000L;
 
     public HistoryAndFreezeManager(NexaAC plugin) {
         this.plugin = plugin;
@@ -234,44 +236,7 @@ public class HistoryAndFreezeManager implements Listener {
     // ===== ASYNC DISCORD WEBHOOK INTEGRATION =====
 
     public void sendDiscordWebhook(String title, String description, int colorDecimal) {
-        String webhookUrl = plugin.getConfig().getString("discord.webhook-url", "");
-        if (webhookUrl == null || webhookUrl.isEmpty() || webhookUrl.equals("YOUR_DISCORD_WEBHOOK_HERE")) {
-            return;
-        }
-
-        // Run asynchronously to prevent game thread lag
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try {
-                URL url = new URL(webhookUrl);
-                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod("POST");
-                connection.setRequestProperty("Content-Type", "application/json");
-                connection.setDoOutput(true);
-
-                // Build simple rich embed JSON payload
-                String json = "{"
-                        + "\"embeds\": [{"
-                        + "\"title\": \"" + title + "\","
-                        + "\"description\": \"" + description + "\","
-                        + "\"color\": " + colorDecimal + ","
-                        + "\"timestamp\": \"" + java.time.Instant.now().toString() + "\","
-                        + "\"footer\": {\"text\": \"NexaAC Security Log\"}"
-                        + "}]"
-                        + "}";
-
-                try (OutputStream os = connection.getOutputStream()) {
-                    byte[] input = json.getBytes(StandardCharsets.UTF_8);
-                    os.write(input, 0, input.length);
-                }
-
-                int code = connection.getResponseCode();
-                if (code >= 300) {
-                    plugin.getLogger().warning("Discord Webhook post returned code: " + code);
-                }
-            } catch (Exception e) {
-                plugin.getLogger().warning("Failed to send Discord Webhook: " + e.getMessage());
-            }
-        });
+        plugin.sendDiscordWebhookEmbed(title, description, colorDecimal);
     }
 
     // ===== VPN BYPASS WHITELIST SYSTEM =====
@@ -299,6 +264,10 @@ public class HistoryAndFreezeManager implements Listener {
 
     public void checkPlayerVPN(Player player) {
         if (!plugin.getConfig().getBoolean("vpn.enabled", true)) return;
+        if (!plugin.getConfig().getBoolean("vpn.send-ips-to-third-party", false)) return;
+        if (player.getAddress() == null || player.getAddress().getAddress() == null) return;
+        long now = System.currentTimeMillis();
+        vpnCache.entrySet().removeIf(entry -> entry.getValue().expiresAt <= now);
         
         String name = player.getName();
         if (getVpnBypassList().contains(name.toLowerCase())) {
@@ -309,10 +278,22 @@ public class HistoryAndFreezeManager implements Listener {
         // Skip local hosts
         if (ip.equals("127.0.0.1") || ip.equals("0:0:0:0:0:0:0:1")) return;
 
+        VpnCacheEntry cached = vpnCache.get(ip);
+        if (cached != null && cached.expiresAt > now) {
+            if (cached.proxy) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    String msg = color("&d&lNexaAC &8» &c&lVPN DETECTED\n\n&7VPN, proxy, or cloud hosting connections\n&7are blocked on this network.\n\n&8Bypass list allows whitelist exceptions.");
+                    player.kickPlayer(msg);
+                });
+            }
+            return;
+        }
+
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
-                // Query proxycheck.io for VPN/Proxy status (free tier, very accurate)
-                URL url = new URL("https://proxycheck.io/v2/" + ip + "?vpn=1");
+                String apiKey = plugin.getConfig().getString("vpn.api-key", "");
+                String keyParam = (apiKey == null || apiKey.isBlank()) ? "" : "&key=" + apiKey;
+                URL url = new URL("https://proxycheck.io/v2/" + ip + "?vpn=1" + keyParam);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestProperty("User-Agent", "NexaAC-AntiVPN");
                 conn.setRequestMethod("GET");
@@ -327,13 +308,19 @@ public class HistoryAndFreezeManager implements Listener {
                 }
                 reader.close();
 
-                String json = builder.toString();
-                // proxycheck.io returns "proxy": "yes" if it's a VPN/Proxy
-                if (json.contains("\"proxy\": \"yes\"")) {
+                JsonObject root = JsonParser.parseString(builder.toString()).getAsJsonObject();
+                JsonObject ipData = root.has(ip) && root.get(ip).isJsonObject() ? root.getAsJsonObject(ip) : null;
+                boolean proxy = false;
+                if (ipData != null && ipData.has("proxy")) {
+                    String value = ipData.get("proxy").getAsString();
+                    proxy = "yes".equalsIgnoreCase(value) || "true".equalsIgnoreCase(value);
+                }
+                vpnCache.put(ip, new VpnCacheEntry(proxy, System.currentTimeMillis() + VPN_CACHE_TTL_MS));
+
+                if (proxy) {
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         String msg = color("&d&lNexaAC &8» &c&lVPN DETECTED\n\n&7VPN, proxy, or cloud hosting connections\n&7are blocked on this network.\n\n&8Bypass list allows whitelist exceptions.");
                         player.kickPlayer(msg);
-                        plugin.getLogger().warning("[NexaAC] Blocked VPN/Proxy connection from " + name + " (" + ip + ")");
                     });
                 }
             } catch (Exception e) {
@@ -405,7 +392,17 @@ public class HistoryAndFreezeManager implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
-        frozenPlayers.remove(uuid);
         manualStrictPlayers.remove(uuid);
+        plugin.clearVerificationCodeForPlayer(event.getPlayer().getName());
+    }
+
+    private static final class VpnCacheEntry {
+        private final boolean proxy;
+        private final long expiresAt;
+
+        private VpnCacheEntry(boolean proxy, long expiresAt) {
+            this.proxy = proxy;
+            this.expiresAt = expiresAt;
+        }
     }
 }

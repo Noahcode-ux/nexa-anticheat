@@ -1,5 +1,7 @@
 package dev.noahcode.nexaac;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import dev.noahcode.nexaac.gui.AdminGUI;
 import dev.noahcode.nexaac.manager.AdminModeManager;
 import dev.noahcode.nexaac.manager.CheckManager;
@@ -21,6 +23,16 @@ import dev.noahcode.nexaac.data.PlayerData;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.entity.Player;
 
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.atomic.AtomicLong;
+
 public class NexaAC extends JavaPlugin {
 
     private static NexaAC instance;
@@ -38,6 +50,14 @@ public class NexaAC extends JavaPlugin {
     private AdminToolManager adminToolManager;
     private BanHistoryManager banHistoryManager;
     private DatabaseManager databaseManager;
+    private static final long VERIFICATION_CODE_TTL_MS = 5L * 60L * 1000L;
+    private static final int DISCORD_MAX_CONTENT = 2000;
+    private static final String WEBHOOK_PLACEHOLDER = "YOUR_WEBHOOK";
+    private final java.security.SecureRandom verificationRandom = new java.security.SecureRandom();
+    private final Map<String, VerificationCodeEntry> verificationCodes = new ConcurrentHashMap<>();
+    private final Map<String, String> verificationCodesByPlayer = new ConcurrentHashMap<>();
+    private final ConcurrentLinkedDeque<JsonObject> discordQueue = new ConcurrentLinkedDeque<>();
+    private final AtomicLong discordRetryAfterMillis = new AtomicLong(0L);
 
     @Override
     public void onEnable() {
@@ -111,15 +131,15 @@ public class NexaAC extends JavaPlugin {
             apiVal = sb.toString();
             getConfig().set("api.key", apiVal);
             saveConfig();
-            
-            getLogger().info("=================================================");
-            getLogger().info("  [NexaAC] GENERATED SECURE API KEY:");
-            getLogger().info("  " + apiVal);
-            getLogger().info("  Copy this key and use it in your Discord bot configuration!");
-            getLogger().info("=================================================");
+
+            getServer().getConsoleSender().sendMessage("§d=================================================");
+            getServer().getConsoleSender().sendMessage("§d[NexaAC] Generated API key (shown once): " + apiVal);
+            getServer().getConsoleSender().sendMessage("§dStore this key securely and rotate if exposed.");
+            getServer().getConsoleSender().sendMessage("§d=================================================");
         }
         String webhookVal = getConfig().getString("discord.webhook-url", "");
         String mysqlPass = getConfig().getString("mysql.password", "");
+        String dashboardSecret = getConfig().getString("api.dashboard-secret", "");
         
         if (webhookVal.isEmpty() || webhookVal.contains("YOUR_WEBHOOK") || webhookVal.contains("INSERT_WEBHOOK_URL_HERE")) {
             getLogger().warning("=================================================");
@@ -133,6 +153,15 @@ public class NexaAC extends JavaPlugin {
             getLogger().warning("  Ban history snapshot database log sync is disabled.");
             getLogger().warning("=================================================");
         }
+        if (dashboardSecret == null || dashboardSecret.isBlank() || "CHANGE_ME_SECURE_SECRET".equalsIgnoreCase(dashboardSecret.trim())) {
+            getLogger().warning("=================================================");
+            getLogger().warning("  [NexaAC Warning] api.dashboard-secret is default/empty.");
+            getLogger().warning("  /api/verify is disabled until this is changed.");
+            getLogger().warning("=================================================");
+        }
+
+        getServer().getScheduler().runTaskTimerAsynchronously(this, this::cleanupVerificationCodes, 20L * 30L, 20L * 30L);
+        getServer().getScheduler().runTaskTimerAsynchronously(this, this::processDiscordQueue, 40L, 40L);
 
         getLogger().info("  All checks loaded: " + checkManager.getCheckCount());
         getLogger().info("  Admin GUI ready.");
@@ -202,25 +231,44 @@ public class NexaAC extends JavaPlugin {
      * Returns true if the player should BYPASS all checks (i.e. NOT be checked).
      * Test accounts are NEVER bypassed even if they have OP.
      */
-    private final java.util.Map<String, String> verificationCodes = new java.util.concurrent.ConcurrentHashMap<>();
-
     public String generateVerificationCode(String playerName) {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         StringBuilder sb = new StringBuilder();
-        java.util.Random rnd = new java.util.Random();
         for (int i = 0; i < 6; i++) {
-            sb.append(chars.charAt(rnd.nextInt(chars.length())));
+            sb.append(chars.charAt(verificationRandom.nextInt(chars.length())));
         }
-        String code = sb.toString();
-        verificationCodes.put(code, playerName);
-        getServer().getScheduler().runTaskLater(this, () -> {
-            verificationCodes.remove(code);
-        }, 20 * 60 * 5L); // 5 minutes expiration
+        String normalizedPlayer = playerName.toLowerCase(java.util.Locale.ROOT);
+        String existing = verificationCodesByPlayer.remove(normalizedPlayer);
+        if (existing != null) {
+            verificationCodes.remove(existing);
+        }
+        String code = sb.toString().toUpperCase(java.util.Locale.ROOT);
+        long expiresAt = System.currentTimeMillis() + VERIFICATION_CODE_TTL_MS;
+        verificationCodes.put(code, new VerificationCodeEntry(playerName, expiresAt));
+        verificationCodesByPlayer.put(normalizedPlayer, code);
         return code;
     }
 
     public String getPlayerByVerificationCode(String code) {
-        return verificationCodes.remove(code.toUpperCase());
+        if (code == null) return null;
+        String normalizedCode = code.toUpperCase(java.util.Locale.ROOT);
+        VerificationCodeEntry entry = verificationCodes.remove(normalizedCode);
+        if (entry == null) return null;
+        if (entry.expiresAt < System.currentTimeMillis()) {
+            verificationCodesByPlayer.remove(entry.playerName.toLowerCase(java.util.Locale.ROOT), normalizedCode);
+            return null;
+        }
+        verificationCodesByPlayer.remove(entry.playerName.toLowerCase(java.util.Locale.ROOT), normalizedCode);
+        return entry.playerName;
+    }
+
+    public void clearVerificationCodeForPlayer(String playerName) {
+        if (playerName == null || playerName.isBlank()) return;
+        String key = playerName.toLowerCase(java.util.Locale.ROOT);
+        String code = verificationCodesByPlayer.remove(key);
+        if (code != null) {
+            verificationCodes.remove(code);
+        }
     }
 
     public boolean shouldBypass(org.bukkit.entity.Player player) {
@@ -229,32 +277,143 @@ public class NexaAC extends JavaPlugin {
     }
 
     public void sendDiscordWebhook(String content) {
+        if (!isDiscordWebhookConfigured()) return;
+
+        JsonObject payload = new JsonObject();
+        payload.addProperty("content", sanitizeDiscordText(content));
+        payload.add("allowed_mentions", createAllowedMentionsObject());
+        enqueueDiscordPayload(payload);
+    }
+
+    public void sendDiscordWebhookEmbed(String title, String description, int colorDecimal) {
+        if (!isDiscordWebhookConfigured()) return;
+
+        JsonObject embed = new JsonObject();
+        embed.addProperty("title", sanitizeDiscordText(title));
+        embed.addProperty("description", sanitizeDiscordText(description));
+        embed.addProperty("color", colorDecimal);
+        embed.addProperty("timestamp", Instant.now().toString());
+        JsonObject footer = new JsonObject();
+        footer.addProperty("text", "NexaAC Security Log");
+        embed.add("footer", footer);
+
+        JsonArray embeds = new JsonArray();
+        embeds.add(embed);
+
+        JsonObject payload = new JsonObject();
+        payload.add("embeds", embeds);
+        payload.add("allowed_mentions", createAllowedMentionsObject());
+        enqueueDiscordPayload(payload);
+    }
+
+    private boolean isDiscordWebhookConfigured() {
         String webhookUrl = getConfig().getString("discord.webhook-url", "");
-        if (webhookUrl.isEmpty()) {
+        if (webhookUrl == null || webhookUrl.isBlank()) {
             webhookUrl = getConfig().getString("api.discord-webhook", "");
         }
-        if (webhookUrl.isEmpty() || webhookUrl.contains("YOUR_WEBHOOK") || webhookUrl.contains("discordapp.com/api/webhooks/15215")) return;
+        return webhookUrl != null && !webhookUrl.isBlank() && !webhookUrl.contains(WEBHOOK_PLACEHOLDER);
+    }
 
-        final String finalWebhookUrl = webhookUrl;
-        String escaped = content.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
-        String jsonPayload = "{\"content\":\"" + escaped + "\"}";
+    private JsonObject createAllowedMentionsObject() {
+        JsonObject allowedMentions = new JsonObject();
+        allowedMentions.add("parse", new JsonArray());
+        return allowedMentions;
+    }
 
-        getServer().getScheduler().runTaskAsynchronously(this, () -> {
-            try {
-                java.net.URL url = new java.net.URL(finalWebhookUrl);
-                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("POST");
-                conn.setRequestProperty("Content-Type", "application/json");
-                conn.setDoOutput(true);
-                
-                try (java.io.OutputStream os = conn.getOutputStream()) {
-                    byte[] input = jsonPayload.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                    os.write(input, 0, input.length);
+    private void enqueueDiscordPayload(JsonObject payload) {
+        int queueCap = Math.max(1, getConfig().getInt("discord.chat-bridge.queue-cap", 100));
+        while (discordQueue.size() >= queueCap) {
+            discordQueue.pollFirst();
+        }
+        discordQueue.offerLast(payload);
+    }
+
+    private void processDiscordQueue() {
+        long now = System.currentTimeMillis();
+        if (discordRetryAfterMillis.get() > now) {
+            return;
+        }
+        JsonObject payload = discordQueue.pollFirst();
+        if (payload == null) {
+            return;
+        }
+
+        String webhookUrl = getConfig().getString("discord.webhook-url", "");
+        if (webhookUrl == null || webhookUrl.isBlank()) {
+            webhookUrl = getConfig().getString("api.discord-webhook", "");
+        }
+        if (webhookUrl == null || webhookUrl.isBlank() || webhookUrl.contains(WEBHOOK_PLACEHOLDER)) {
+            return;
+        }
+
+        try {
+            URL url = new URL(webhookUrl);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
+            conn.setDoOutput(true);
+
+            byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+            try (java.io.OutputStream os = conn.getOutputStream()) {
+                os.write(bytes);
+            }
+
+            int responseCode = conn.getResponseCode();
+            if (responseCode == 429) {
+                long retryMs = 1000L;
+                String retryAfter = conn.getHeaderField("Retry-After");
+                if (retryAfter != null) {
+                    try {
+                        retryMs = Math.max(1000L, (long) (Double.parseDouble(retryAfter) * 1000L));
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
-                
-                conn.getResponseCode();
-                conn.disconnect();
-            } catch (Exception ignored) {}
+                discordRetryAfterMillis.set(System.currentTimeMillis() + retryMs);
+                enqueueDiscordPayload(payload);
+            }
+            conn.disconnect();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String sanitizeDiscordText(String input) {
+        if (input == null) return "";
+        String sanitized = input
+                .replaceAll("[\\p{Cntrl}&&[^\n\t]]", "")
+                .replace("`", "\\`")
+                .replace("*", "\\*")
+                .replace("_", "\\_")
+                .replace("~", "\\~")
+                .replace("|", "\\|")
+                .replace(">", "\\>")
+                .replace("@everyone", "@\u200beveryone")
+                .replace("@here", "@\u200bhere");
+        if (sanitized.length() > DISCORD_MAX_CONTENT) {
+            return sanitized.substring(0, DISCORD_MAX_CONTENT);
+        }
+        return sanitized;
+    }
+
+    private void cleanupVerificationCodes() {
+        long now = System.currentTimeMillis();
+        verificationCodes.entrySet().removeIf(entry -> {
+            if (entry.getValue().expiresAt < now) {
+                verificationCodesByPlayer.remove(entry.getValue().playerName.toLowerCase(java.util.Locale.ROOT), entry.getKey());
+                return true;
+            }
+            return false;
         });
+    }
+
+    private static final class VerificationCodeEntry {
+        private final String playerName;
+        private final long expiresAt;
+
+        private VerificationCodeEntry(String playerName, long expiresAt) {
+            this.playerName = Objects.requireNonNull(playerName);
+            this.expiresAt = expiresAt;
+        }
     }
 }

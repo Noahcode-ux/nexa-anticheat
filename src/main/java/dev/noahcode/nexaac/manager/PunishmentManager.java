@@ -35,6 +35,8 @@ public class PunishmentManager implements Listener {
 
     // Players undergoing the Judgment Strike ban animation — UUID -> current animation target Location
     private final Map<UUID, Location> activeAnimations = new ConcurrentHashMap<>();
+    // Review states persisted across non-disconnect quits
+    private final Map<UUID, String> deferredReviews = new ConcurrentHashMap<>();
 
     public PunishmentManager(NexaAC plugin) {
         this.plugin = plugin;
@@ -53,6 +55,8 @@ public class PunishmentManager implements Listener {
         String fullCheck = check + "." + type;
         String prefix = color(plugin.getConfig().getString("prefix", "&8[&c&lNexaAC&8]&r"));
         int totalVL = data.getTotalViolations();
+        boolean useTotalVlForAutoPunishment = plugin.getConfig().getBoolean("punishments.use-total-vl", false);
+        boolean statisticalReviewOnly = isStatisticalReviewOnlyCheck(fullCheck);
 
         // Log to console
         if (plugin.getConfig().getBoolean("alerts.log-to-console", true)) {
@@ -100,9 +104,14 @@ public class PunishmentManager implements Listener {
         // --- ADMIN REVIEW ---
         if (plugin.getConfig().getBoolean("punishments.admin-review.enabled", true)) {
             int reviewThreshold = plugin.getConfig().getInt("punishments.admin-review.threshold", 35);
-            if ((vl >= reviewThreshold || totalVL >= reviewThreshold) && !pendingReviews.containsKey(player.getUniqueId())) {
+            boolean exceedsReview = vl >= reviewThreshold || (useTotalVlForAutoPunishment && totalVL >= reviewThreshold);
+            if (exceedsReview && !pendingReviews.containsKey(player.getUniqueId())) {
                 startAdminReview(player, data, fullCheck + " (Total VL: " + totalVL + ")", Math.max(vl, totalVL));
             }
+        }
+
+        if (statisticalReviewOnly) {
+            return;
         }
 
         // --- INSTANT BAN ---
@@ -113,7 +122,8 @@ public class PunishmentManager implements Listener {
                 if (!isHighlyReliableCheck(fullCheck)) {
                     banThreshold = 150;
                 }
-                if (vl >= banThreshold || totalVL >= banThreshold) {
+                boolean exceedsBan = vl >= banThreshold || (useTotalVlForAutoPunishment && totalVL >= banThreshold);
+                if (exceedsBan) {
                     String duration = plugin.getConfig().getString("punishments.ban.duration", "30d");
                     executeBan(player, fullCheck + " (Total VL)", duration, "NexaAC AutoBan");
                     cancelPendingReview(player.getUniqueId());
@@ -122,7 +132,8 @@ public class PunishmentManager implements Listener {
             } else {
                 // Staff are online! If they would have been auto-banned, make sure they are in Admin Review
                 int reviewThreshold = plugin.getConfig().getInt("punishments.admin-review.threshold", 35);
-                if ((vl >= reviewThreshold || totalVL >= reviewThreshold) && !pendingReviews.containsKey(player.getUniqueId())) {
+                boolean exceedsReview = vl >= reviewThreshold || (useTotalVlForAutoPunishment && totalVL >= reviewThreshold);
+                if (exceedsReview && !pendingReviews.containsKey(player.getUniqueId())) {
                     startAdminReview(player, data, fullCheck + " (Staff Online Bypass)", Math.max(vl, totalVL));
                 }
             }
@@ -131,7 +142,8 @@ public class PunishmentManager implements Listener {
         // --- KICK ---
         if (plugin.getConfig().getBoolean("punishments.kick.enabled", true)) {
             int kickThreshold = plugin.getConfig().getInt("punishments.kick.threshold", 50);
-            if (vl >= kickThreshold || totalVL >= kickThreshold) {
+            boolean exceedsKick = vl >= kickThreshold || (useTotalVlForAutoPunishment && totalVL >= kickThreshold);
+            if (exceedsKick) {
                 // Save history snapshot before kicking/clearing so bot/API can retrieve violations
                 try {
                     plugin.getBanHistoryManager().saveSnapshot(player, data, fullCheck, "NexaAC Kick", "Kick");
@@ -276,29 +288,7 @@ public class PunishmentManager implements Listener {
                 }
 
                 if (target == null || !target.isOnline()) {
-                    String offlineName = Bukkit.getOfflinePlayer(suspect.getUniqueId()).getName();
-                    String finalName = offlineName != null ? offlineName : suspect.getUniqueId().toString();
-                    
-                    plugin.getLogger().warning("[NexaAC] " + finalName + " disconnected while an autoban was pending review! Executing ban for review evasion.");
-
-                    String duration = plugin.getConfig().getString("punishments.admin-review.auto-ban-duration", "7d");
-                    String finalReason = color("&c&lAutoban Evasion\n&7Logged out during pending ban review for: &f" + check);
-                    
-                    try {
-                        Bukkit.getBanList(BanList.Type.NAME).addBan(finalName, finalReason, null, "NexaAC");
-                        try {
-                            Bukkit.getBanList(BanList.Type.IP).addBan(finalName, finalReason, null, "NexaAC");
-                        } catch (Throwable ignored) {}
-                    } catch (Exception ignored) {}
-
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ban " + finalName + " " + finalReason);
-                    
-                    plugin.getHistoryAndFreezeManager().sendDiscordWebhook(
-                            "Autoban Evasion Alert ✘",
-                            "Player **" + finalName + "** logged out while their autoban was pending review. They have been banned for evasion.",
-                            0xFF0000
-                    );
-
+                    deferredReviews.put(suspect.getUniqueId(), check);
                     pendingReviews.remove(suspect.getUniqueId());
                     pendingCheckReasons.remove(suspect.getUniqueId());
                     cancel();
@@ -512,12 +502,14 @@ public class PunishmentManager implements Listener {
     }
 
     private void finalizeBan(Player target, String playerName, String reasonStr, Date finalExpiry, String duration, String check, String bannedBy) {
-        // Apply name ban and IP ban using Bukkit API
+        // Apply profile/name ban first so timed bans work on plain Paper
         try {
             Bukkit.getBanList(BanList.Type.NAME).addBan(playerName, reasonStr, finalExpiry, "NexaAC");
-            try {
-                Bukkit.getBanList(BanList.Type.IP).addBan(playerName, reasonStr, finalExpiry, "NexaAC");
-            } catch (Throwable ignored) {}
+            if (plugin.getConfig().getBoolean("punishments.ban.ip-ban", false) &&
+                    target.getAddress() != null && target.getAddress().getAddress() != null) {
+                String ip = target.getAddress().getAddress().getHostAddress();
+                Bukkit.getBanList(BanList.Type.IP).addBan(ip, reasonStr, finalExpiry, "NexaAC");
+            }
         } catch (Exception ignored) {}
 
         // Always dispatch console ban command to integrate with Essentials, LiteBans, and override OP bypasses
@@ -606,10 +598,7 @@ public class PunishmentManager implements Listener {
                 String duration = plugin.getConfig().getString("punishments.ban.duration", "7d");
                 executeBan(target, "Review Verdict", duration, admin.getName());
             } else {
-                String offlineName = Bukkit.getOfflinePlayer(suspectUuid).getName();
-                if (offlineName != null) {
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ban " + offlineName + " NexaAC Review Verdict");
-                }
+                banOfflineByUuid(suspectUuid, "NexaAC Review Verdict", null);
             }
             admin.sendMessage(color("§8[§c§lNexaAC§8] §c✘ Banned and closed review for " + name));
         }
@@ -633,13 +622,67 @@ public class PunishmentManager implements Listener {
         return c.contains("triggerbot") || c.contains("autoclicker");
     }
 
+    private boolean isStatisticalReviewOnlyCheck(String check) {
+        String c = check.toLowerCase(Locale.ROOT);
+        return c.contains("xray") || c.contains("freecam") || c.contains("triggerbot") || c.contains("autoclicker");
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void banOfflineByUuid(UUID uuid, String reason, Date expiry) {
+        try {
+            BanList.Type profileType = Enum.valueOf((Class<Enum>) BanList.Type.class, "PROFILE");
+            BanList profileBanList = Bukkit.getBanList(profileType);
+            org.bukkit.profile.PlayerProfile profile = Bukkit.createProfile(uuid);
+            for (java.lang.reflect.Method method : profileBanList.getClass().getMethods()) {
+                if (!method.getName().equals("addBan")) continue;
+                Class<?>[] params = method.getParameterTypes();
+                if (params.length == 4 && "org.bukkit.profile.PlayerProfile".equals(params[0].getName())) {
+                    method.invoke(profileBanList, profile, reason, expiry, "NexaAC");
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        try {
+            Bukkit.getBanList(BanList.Type.NAME).addBan(uuid.toString(), reason, expiry, "NexaAC");
+        } catch (Exception ignored) {
+        }
+    }
+
     private String color(String msg) {
         return ChatColor.translateAlternateColorCodes('&', msg);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        UUID uuid = event.getPlayer().getUniqueId();
+        Player player = event.getPlayer();
+        UUID uuid = player.getUniqueId();
+        String reason = event.getReason().name();
+        boolean disconnected = "DISCONNECTED".equals(reason);
+        boolean timedOut = "TIMED_OUT".equals(reason) || "ERRONEOUS_STATE".equals(reason) || "KICKED".equals(reason);
+
+        if (hasPendingReview(uuid)) {
+            String check = pendingCheckReasons.getOrDefault(uuid, claimedCheckReasons.getOrDefault(uuid, "Pending Review"));
+            if (disconnected) {
+                String banReason = "Logged out during pending ban review for: " + check;
+                banOfflineByUuid(uuid, banReason, null);
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ban " + player.getName() + " " + banReason);
+                plugin.getHistoryAndFreezeManager().sendDiscordWebhook(
+                        "Autoban Evasion Alert ✘",
+                        "Player **" + player.getName() + "** disconnected during pending review and was banned for evasion.",
+                        0xFF0000
+                );
+            } else if (timedOut) {
+                deferredReviews.put(uuid, check);
+                for (Player staff : Bukkit.getOnlinePlayers()) {
+                    if (staff.hasPermission("nexaac.admin")) {
+                        staff.sendMessage(color("&8[&c&lNexaAC&8] &e" + player.getName() + " left during review (" + reason + "). Review resumes on rejoin."));
+                    }
+                }
+            }
+        }
+
         Integer taskId = pendingReviews.remove(uuid);
         if (taskId != null) {
             Bukkit.getScheduler().cancelTask(taskId);
@@ -651,5 +694,16 @@ public class PunishmentManager implements Listener {
         
         // Also remove if they were an admin claiming a suspect
         claimedSuspects.values().removeIf(adminUuid -> adminUuid.equals(uuid));
+    }
+
+    @EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        String deferredReason = deferredReviews.remove(player.getUniqueId());
+        if (deferredReason == null || deferredReason.isBlank()) return;
+        if (!plugin.getConfig().getBoolean("punishments.admin-review.enabled", true)) return;
+        if (pendingReviews.containsKey(player.getUniqueId())) return;
+        PlayerData data = plugin.getPlayerDataManager().getData(player);
+        startAdminReview(player, data, deferredReason + " (resumed after reconnect)", Math.max(1, data.getViolations(deferredReason)));
     }
 }

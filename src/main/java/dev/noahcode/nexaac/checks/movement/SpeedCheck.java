@@ -101,9 +101,9 @@ public class SpeedCheck extends Check {
         double flagBuffer = player.getPing() > 150 ? 16.0 : 11.0;
         if (data.speedBuffer > flagBuffer) {
             int vlPenalty = 4;
-            // If they are moving insanely fast, skip review and instantly ban (VL >= 80)
+            // High-speed spikes still go through normal violation flow.
             if (speed > 2.0) {
-                vlPenalty = 100;
+                vlPenalty = Math.max(4, plugin.getConfig().getInt("checks.speed.high-speed-vl-weight", 8));
             }
             
             flag(player, data,
