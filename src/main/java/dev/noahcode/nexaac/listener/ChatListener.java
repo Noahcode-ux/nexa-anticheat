@@ -121,6 +121,9 @@ public class ChatListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChatBridge(AsyncPlayerChatEvent event) {
+        if (!plugin.getConfig().getBoolean("discord.chat-bridge.enabled", false)) {
+            return;
+        }
         String playerName = event.getPlayer().getName();
         String message = event.getMessage();
         plugin.sendDiscordWebhook("**[MC] " + playerName + "**: " + message);

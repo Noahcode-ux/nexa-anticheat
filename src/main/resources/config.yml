@@ -242,17 +242,32 @@ freeze:
 # Discord integration
 discord:
   webhook-url: "INSERT_WEBHOOK_URL_HERE"
+  chat-bridge:
+    # If true, in-game chat is mirrored to Discord webhook (privacy-sensitive).
+    enabled: false
+    # Max pending webhook messages before oldest are dropped.
+    queue-cap: 100
 
 
 # API Configuration
 api:
   enabled: true
+  # Bind to localhost by default. If exposed publicly, use a reverse proxy with TLS.
+  bind-address: "127.0.0.1"
   port: 8080
   key: ""
   # Secret key for server-to-server dashboard communication
   dashboard-secret: "CHANGE_ME_SECURE_SECRET"
   # URL where the dashboard backend is running
   dashboard-url: "https://nexa-dashboard.vercel.app"
+  # Disable dangerous command endpoint by default.
+  allow-command-endpoint: false
+  # Allowed command prefixes when command endpoint is enabled.
+  command-allowlist:
+    - "nexaac "
+    - "kick "
+    - "ban "
+    - "pardon "
 
 # Replay settings for ring buffer recording
 replays:
@@ -279,6 +294,16 @@ discord-bot:
 updates:
   # The raw URL of your public GitHub Gist JSON manifest for updates
   manifest-url: "YOUR_GIST_URL"
+  # If false, only notify staff about updates without downloading files.
+  auto-download: false
+
+# VPN / Proxy checks
+vpn:
+  enabled: true
+  # Controls whether player IP addresses are sent to third-party VPN services.
+  send-ips-to-third-party: false
+  # Optional API key for proxycheck.io (leave blank for anonymous/free usage).
+  api-key: ""
 
 # MySQL settings for database logging / ban history sync
 mysql:
@@ -287,4 +312,3 @@ mysql:
   database: "nexaac"
   username: "root"
   password: "YOUR_DB_PASSWORD"
-
