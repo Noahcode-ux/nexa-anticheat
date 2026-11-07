@@ -242,6 +242,8 @@ freeze:
 # Discord integration
 discord:
   webhook-url: "INSERT_WEBHOOK_URL_HERE"
+  chat-bridge:
+    enabled: false
 
 
 # API Configuration
@@ -287,4 +289,3 @@ mysql:
   database: "nexaac"
   username: "root"
   password: "YOUR_DB_PASSWORD"
-

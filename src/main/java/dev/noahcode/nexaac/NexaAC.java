@@ -236,8 +236,13 @@ public class NexaAC extends JavaPlugin {
         if (webhookUrl.isEmpty() || webhookUrl.contains("YOUR_WEBHOOK") || webhookUrl.contains("discordapp.com/api/webhooks/15215")) return;
 
         final String finalWebhookUrl = webhookUrl;
-        String escaped = content.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
-        String jsonPayload = "{\"content\":\"" + escaped + "\"}";
+        String escaped = content
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+            .replace("\t", "\\t");
+        String jsonPayload = "{\"content\":\"" + escaped + "\",\"allowed_mentions\":{\"parse\":[]}}";
 
         getServer().getScheduler().runTaskAsynchronously(this, () -> {
             try {
