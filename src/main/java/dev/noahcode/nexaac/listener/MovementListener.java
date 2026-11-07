@@ -74,7 +74,7 @@ public class MovementListener implements Listener {
         }
 
         // Run checks
-        if (System.currentTimeMillis() - data.lastTeleportTime > 500L) {
+        if (System.currentTimeMillis() - data.lastTeleportTime > 500L && checkManager.shouldRunNativeMovementChecks()) {
             checkManager.flyVertical.handleMovement(player, data);
             checkManager.speed.handleMovement(player, data);
             checkManager.noFall.handleMovement(player, data);

@@ -43,6 +43,7 @@ public class NexaACCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "reload" -> {
                 plugin.reloadConfig();
+                plugin.getCheckManager().refreshRuntimeSettings();
                 send(sender, "&aConfiguration reloaded successfully.");
             }
 

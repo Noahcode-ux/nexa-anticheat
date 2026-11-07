@@ -50,6 +50,10 @@ public class PunishmentManager implements Listener {
     }
 
     public void handleViolation(Player player, PlayerData data, String check, String type, int vl, String detail) {
+        handleViolation(player, data, check, type, vl, detail, true);
+    }
+
+    public void handleViolation(Player player, PlayerData data, String check, String type, int vl, String detail, boolean enforcementEnabled) {
         String fullCheck = check + "." + type;
         String prefix = color(plugin.getConfig().getString("prefix", "&8[&c&lNexaAC&8]&r"));
         int totalVL = data.getTotalViolations();
@@ -85,6 +89,10 @@ public class PunishmentManager implements Listener {
                 }
             }
             plugin.sendDiscordWebhook("⚠️ **[ALERT]** " + org.bukkit.ChatColor.stripColor(color(alertMsg)));
+        }
+
+        if (!enforcementEnabled) {
+            return;
         }
 
         // --- WARN ---

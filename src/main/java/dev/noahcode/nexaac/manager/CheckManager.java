@@ -19,8 +19,15 @@ import java.util.List;
  */
 public class CheckManager {
 
+    public enum DetectionMode {
+        NEXA_ONLY,
+        GRIM_PLUS_NEXA
+    }
+
     private final NexaAC plugin;
     private final List<Check> checks = new ArrayList<>();
+    private DetectionMode detectionMode = DetectionMode.NEXA_ONLY;
+    private boolean grimInstalled;
 
     // Combat
     public final KillAuraReachCheck killAuraReach;
@@ -87,11 +94,75 @@ public class CheckManager {
         plugin.getServer().getPluginManager().registerEvents(new MovementListener(plugin, this), plugin);
         plugin.getServer().getPluginManager().registerEvents(new PacketListener(plugin, this), plugin);
         plugin.getServer().getPluginManager().registerEvents(new WorldListener(plugin, this), plugin);
+
+        refreshRuntimeSettings();
     }
 
     private <T extends Check> T register(T check) {
         checks.add(check);
         return check;
+    }
+
+    public void refreshRuntimeSettings() {
+        this.grimInstalled = detectGrimPlugin();
+        this.detectionMode = resolveDetectionMode();
+    }
+
+    private boolean detectGrimPlugin() {
+        List<String> pluginNames = plugin.getConfig().getStringList("detection.grim-plugin-names");
+        if (pluginNames == null || pluginNames.isEmpty()) {
+            pluginNames = List.of("GrimAC", "Grim");
+        }
+
+        for (String pluginName : pluginNames) {
+            if (pluginName != null && !pluginName.isBlank() && plugin.getServer().getPluginManager().isPluginEnabled(pluginName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private DetectionMode resolveDetectionMode() {
+        String raw = plugin.getConfig().getString("detection.mode", "NEXA_ONLY");
+        DetectionMode configured;
+        try {
+            configured = DetectionMode.valueOf(raw == null ? "NEXA_ONLY" : raw.trim().toUpperCase());
+        } catch (IllegalArgumentException ignored) {
+            plugin.getLogger().warning("[NexaAC] Unknown detection.mode '" + raw + "'. Falling back to NEXA_ONLY.");
+            configured = DetectionMode.NEXA_ONLY;
+        }
+
+        if (configured == DetectionMode.GRIM_PLUS_NEXA && !grimInstalled) {
+            plugin.getLogger().warning("[NexaAC] detection.mode is GRIM_PLUS_NEXA but Grim is not installed. Falling back to NEXA_ONLY.");
+            return DetectionMode.NEXA_ONLY;
+        }
+
+        if (configured == DetectionMode.GRIM_PLUS_NEXA) {
+            plugin.getLogger().info("[NexaAC] Grim+Nexa mode active. Native movement/reach checks are routed to Grim.");
+        }
+
+        return configured;
+    }
+
+    public boolean shouldRunNativeMovementChecks() {
+        return detectionMode != DetectionMode.GRIM_PLUS_NEXA;
+    }
+
+    public boolean shouldRunNativeReachChecks() {
+        return detectionMode != DetectionMode.GRIM_PLUS_NEXA;
+    }
+
+    public boolean isCheckEnforcementEnabled(String checkName) {
+        String mode = plugin.getConfig().getString("checks." + checkName.toLowerCase() + ".mode", "enforce");
+        return !"alert-only".equalsIgnoreCase(mode);
+    }
+
+    public DetectionMode getDetectionMode() {
+        return detectionMode;
+    }
+
+    public boolean isGrimInstalled() {
+        return grimInstalled;
     }
 
     public int getCheckCount() { return checks.size(); }

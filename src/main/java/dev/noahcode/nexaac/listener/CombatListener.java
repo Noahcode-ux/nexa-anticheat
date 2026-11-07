@@ -99,7 +99,9 @@ public class CombatListener implements Listener {
         }
 
         // Run all combat checks
-        checkManager.killAuraReach.handleAttack(attacker, data, victim);
+        if (checkManager.shouldRunNativeReachChecks()) {
+            checkManager.killAuraReach.handleAttack(attacker, data, victim);
+        }
         checkManager.killAuraMultiTarget.handleAttack(attacker, data, victim);
         checkManager.autoClicker.handleAttack(attacker, data);
         checkManager.aimBot.handleRotation(attacker, data);

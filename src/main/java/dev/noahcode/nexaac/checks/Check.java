@@ -39,8 +39,13 @@ public abstract class Check {
             weight *= 2;
             detail = "§d[Strict]§r " + detail;
         }
+
+        boolean enforcementEnabled = isEnforcementEnabled();
+        if (!enforcementEnabled) {
+            detail = "§b[AlertOnly]§r " + detail;
+        }
         int vl = data.addViolation(checkName + "." + checkType, weight);
-        plugin.getPunishmentManager().handleViolation(player, data, checkName, checkType, vl, detail);
+        plugin.getPunishmentManager().handleViolation(player, data, checkName, checkType, vl, detail, enforcementEnabled);
     }
 
     /** Reward/decay — called when player passes a check tick. */
@@ -78,5 +83,12 @@ public abstract class Check {
     public String getDescription() { return description; }
     public boolean isEnabled() {
         return plugin.getConfig().getBoolean("checks." + checkName.toLowerCase() + ".enabled", true);
+    }
+
+    protected boolean isEnforcementEnabled() {
+        if (plugin.getCheckManager() == null) {
+            return true;
+        }
+        return plugin.getCheckManager().isCheckEnforcementEnabled(checkName);
     }
 }
