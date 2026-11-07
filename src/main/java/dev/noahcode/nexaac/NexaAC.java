@@ -16,6 +16,7 @@ import dev.noahcode.nexaac.manager.UpdateManager;
 import dev.noahcode.nexaac.api.RestAPI;
 import dev.noahcode.nexaac.command.NexaACCommand;
 import dev.noahcode.nexaac.command.VerifyCommand;
+import dev.noahcode.nexaac.config.ConfigMigrator;
 import dev.noahcode.nexaac.listener.ChatListener;
 import dev.noahcode.nexaac.data.PlayerData;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -38,11 +39,13 @@ public class NexaAC extends JavaPlugin {
     private AdminToolManager adminToolManager;
     private BanHistoryManager banHistoryManager;
     private DatabaseManager databaseManager;
+    private ConfigMigrator configMigrator;
 
     @Override
     public void onEnable() {
         instance = this;
-        saveDefaultConfig();
+        configMigrator = new ConfigMigrator(this);
+        configMigrator.migrateAndReload();
 
         getLogger().info("====================================");
         getLogger().info("  NexaAC v" + getDescription().getVersion() + " starting...");
@@ -186,6 +189,13 @@ public class NexaAC extends JavaPlugin {
     public DatabaseManager getDatabaseManager() { return databaseManager; }
     public UpdateManager getUpdateManager() { return updateManager; }
     public ReplayManager getReplayManager() { return replayManager; }
+
+    public void reloadConfigSafely() {
+        if (configMigrator == null) {
+            configMigrator = new ConfigMigrator(this);
+        }
+        configMigrator.migrateAndReload();
+    }
 
     /**
      * Check if a player is a test account (can be flagged/banned even with OP).

@@ -1,5 +1,6 @@
 # NexaAC Configuration
 version: 1.0
+config-version: 2
 
 # General settings
 prefix: "&8[&d&lNexaAC&8]&r"

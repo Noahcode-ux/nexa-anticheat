@@ -736,7 +736,7 @@ public class AdminGUI implements Listener {
                 searchQueries.remove(admin.getUniqueId());
                 openMainPanel(admin);
             } else if (clicked.getType() == Material.EMERALD) {
-                plugin.reloadConfig();
+                plugin.reloadConfigSafely();
                 admin.sendMessage(color("§8[§c§lNexaAC§8] §aConfiguration reloaded!"));
                 admin.playSound(admin.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
                 openMainPanel(admin);
@@ -977,7 +977,7 @@ public class AdminGUI implements Listener {
                 admin.playSound(admin.getLocation(), Sound.UI_BUTTON_CLICK, 1.0f, current ? 0.5f : 2.0f);
                 openOwnerPanel(admin);
             } else if (clicked.getType() == Material.EMERALD) {
-                plugin.reloadConfig();
+                plugin.reloadConfigSafely();
                 admin.sendMessage(color("§8[§c§lNexaAC§8] §aConfiguration reloaded!"));
                 admin.playSound(admin.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
                 openOwnerPanel(admin);
